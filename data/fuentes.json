@@ -1,0 +1,26 @@
+[
+  {
+    "nombre": "mayo_2024_mayo_2025",
+    "path": "data/raw/historicos/Dataset_ENAP_2025.csv",
+    "fecha_catalogo": "2025-07-24",
+    "sha256": "7b3ceb1244fe59472979e8891bc57998af4dde3d49c09dcd67c139ec3be152fd",
+    "filas": 56873,
+    "url": "https://www.datosabiertos.gob.pe/sites/default/files/Dataset_ENAP_2025.csv"
+  },
+  {
+    "nombre": "junio_noviembre_2025",
+    "path": "data/raw/historicos/BD_Junio_Noviembre_2025.csv",
+    "fecha_catalogo": "2025-12-31",
+    "sha256": "f587ce86eaba81aefd83929fbc605003a5d75785b0fe1c12add3872d54beb04b",
+    "filas": 142441,
+    "url": "https://www.datosabiertos.gob.pe/sites/default/files/BD%20Junio-Noviembre-2025_0.csv"
+  },
+  {
+    "nombre": "diciembre_2025_mayo_2026",
+    "path": "data/raw/Dataset_ENAP_RSCC_Dic_2025_May_2026.csv",
+    "fecha_catalogo": "2026-06-24",
+    "sha256": "92360ae29b38caf41d73ce92dd9918136da242e616ca175f6c33b512b50b79df",
+    "filas": 83930,
+    "url": "https://www.datosabiertos.gob.pe/sites/default/files/Dataset_ENAP_RSCC_Dic_2025_May_2026.csv"
+  }
+]

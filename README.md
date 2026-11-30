@@ -1,163 +1,148 @@
-<div align="center">
+# Predicción de riesgo en capacitaciones SERVIR/ENAP
 
----
+Proyecto de minería de datos para identificar participaciones con riesgo de **desaprobar o
+retirarse** de una capacitación, usando reportes públicos de SERVIR. Incluye análisis
+exploratorio, preparación de datos, comparación de modelos, evaluación temporal y una
+aplicación local con API. La unidad de análisis es una participación, no una persona única.
 
-![Logo de la UPC](docs/images/upc_logo.png "Universidad Peruana de Ciencias Aplicadas")
+El modelo registrado combina al 50 % regresión logística y regresión logística con distancias
+a cuatro perfiles K-Means. Usa un umbral de 0,10 y cinco versiones mensuales. Su evaluación
+es retrospectiva: la aplicación admite afiliación pública declarada `SI` y fechas de inicio
+entre enero y mayo de 2026.
 
-Universidad Peruana de Ciencias Aplicadas
+## Resultado
 
-Carrera de Ciencias de la Computación
+Comparación sobre las mismas **10 323 participaciones**, con 644 casos de riesgo:
 
-### 1ACC0209
+| Modelo | Riesgos detectados | Falsas alertas | Precisión | Recall |
+|---|---:|---:|---:|---:|
+| Referencia temporal anterior | 366 | 2203 | 14,25 % | 56,83 % |
+| Logística de control | 367 | 1884 | 16,30 % | 56,99 % |
+| **Logística + perfiles** | **366** | **1775** | **17,09 %** | **56,83 %** |
 
-### Data Mining Tools
+La combinación reduce 428 falsas alertas respecto a la referencia anterior, manteniendo
+366 detecciones en total. Se eligió para minimizar falsas alertas conservando al menos ese
+número de detecciones entre 181 combinaciones registradas, incluidas repeticiones. El criterio
+se fijó tras examinar los resultados de 2026: **no demuestra superioridad futura**. Frente
+al control actual pierde una detección neta y reduce 109 falsas alertas; cambian algunos casos.
 
-### NRC
+La precisión sigue siendo baja: 366 de 2141 alertas corresponden a riesgos observados.
+El score no es una probabilidad individual calibrada. [Resultados y límites](docs/resultados.md).
 
-17496
+## Instalación
 
-### Informe del Trabajo Parcial
-
-### Docente
-
-Montoya Cubas, Carlos Fernando
-
-### Proyecto
-
-Predicción del resultado de capacitaciones de servidores civiles en el Perú
-
-### Integrantes
-
-| Código     | Alumno                               |
-| :--------: | :----------------------------------: |
-| u202413604 | Cueto Ninaja, Ronal Sebastian        |
-| u20241e121 | Yparraguirre Aquino Sebastián Alonso |
-
-### Período 202620
-
-### Octubre 2026
-
----
-
-</div>
-
-## Problema y alcance del TP1
-
-Anticipar el riesgo de **desaprobar o retirarse** de una capacitación de SERVIR/ENAP con información disponible al inscribirse. Una fila representa una participación, no necesariamente una persona única.
-
-El archivo original contiene **83 930 filas × 20 columnas**, con 2 170 casos de riesgo (2,59 %). El modelamiento se limita a **36 681 participaciones de 198 ediciones con evaluación**, con 2 170 positivos (5,92 %). En esa población, `y=0` es APROBADO y `y=1` es DESAPROBADO/RETIRADO. Las participaciones acreditadas solo por asistencia se excluyen. El régimen se infiere de resultados históricos y debe confirmarse antes de uso real.
-
-El TP1 compara un baseline y tres modelos preliminares con validación por edición. No es un despliegue ni una validación institucional de alertas.
-
-## Documentación
-
-| Documento | Contenido |
-|---|---|
-| [Definición del problema](docs/definicion-problema.md) | Pregunta, objetivo, alcance y criterios |
-| [Dataset y procedencia](docs/dataset-y-procedencia.md) | Fuente, diccionario, licencia y población |
-| [Decisiones de herramientas](docs/decisiones-herramientas.md) | Elecciones y alternativas, vinculadas a semanas 3, 5 y 6 |
-| [Resultados y plan hacia el TF1](docs/plan-hacia-tf1.md) | Métricas ejecutadas, interpretación y pendientes |
-
-## Estructura y orden de ejecución
-
-```text
-Data_mining/
-├── data/raw/                        # CSV original, fuera de git
-├── data/processed/                  # limpio, roles, particiones y predicciones; fuera de git
-├── notebooks/
-│   ├── 01_eda.ipynb                 # preguntas, gráficos y calidad
-│   ├── 02_preprocesamiento.ipynb     # limpieza y población
-│   ├── 03_separacion_datos.ipynb     # train/test y cinco folds por edición
-│   └── 04_modelamiento.ipynb        # pipeline, baseline, modelos y evaluación
-├── src/
-│   └── utils/download_data.py       # descarga con respaldo y hash
-├── models/                          # pipeline regenerable, fuera de git
-├── reports/figures/                 # gráficos del análisis y evaluación
-├── reports/metrics/                 # tablas CV/test y configuración
-├── docs/
-├── tests/
-└── requirements.txt
-```
-
-## Ejecutar en Windows / Linux
-
-Se ejecutó y verificó con **Python 3.14.7**, scikit-learn 1.9.1 y pandas 3.0.6. Los notebooks originales se desarrollaron con Python 3.13. Se necesita internet para instalar dependencias y descargar los datos; después se trabaja localmente.
-
-Abrir una terminal en la raíz del repositorio `Data_mining`. Python debe estar instalado.
-
-### Linux (Bash)
+Entorno verificado con Python 3.14.7 y las versiones fijadas en `requirements.txt`.
+Desde la raíz del repositorio:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python src/utils/download_data.py
-jupyter notebook notebooks/
 ```
 
-### Windows (Símbolo del sistema / CMD)
+En Windows, activar con `.venv\Scripts\activate` antes de instalar dependencias.
 
-```bat
-py -m venv .venv
-.venv\Scripts\activate.bat
-python -m pip install -r requirements.txt
-python src/utils/download_data.py
-jupyter notebook notebooks/
-```
+## Usar la aplicación
 
-Ejecutar los notebooks **01 → 02 → 03 → 04**, reiniciando el kernel y ejecutando todas las celdas en orden.
-
-En Jupyter, abrir cada notebook y seleccionar **Kernel → Restart Kernel and Run All Cells** (reiniciar y ejecutar todas las celdas). Guardar el notebook al finalizar para conservar tablas y gráficos. Todo el código de modelamiento está en el notebook 04; no requiere scripts adicionales. El Random Forest usa dos trabajadores.
-
-Para ejecutar solo el notebook 04, deben existir los archivos de train, test y roles generados por los notebooks 02 y 03.
-
-Comprobaciones de comportamiento del pipeline:
+El repositorio incluye el modelo registrado y tres ejemplos sin etiquetas ni identificadores.
+La inferencia funciona localmente, sin descargar datos ni reentrenar.
 
 ```bash
-python -m unittest discover -s tests -v
-python -m pip check
+python src/app.py --port 8501
 ```
 
-## Descarga y trazabilidad de datos
+Abrir **http://127.0.0.1:8501**, cargar los ejemplos o subir un CSV y calcular las alertas.
+La interfaz permite descargar la respuesta JSON. También se puede predecir desde la terminal:
 
-- Fuente: [Reporte de Servidores Civiles Capacitados](https://www.datosabiertos.gob.pe/dataset/reporte-de-servidores-civiles-capacitados/resource/f403f2e4-1eae-4300-987a-8e7b5e11a1fe).
-- Archivo: `Dataset_ENAP_RSCC_Dic_2025_May_2026.csv`, aproximadamente 20 MB.
-- Destino: `data/raw/`, ignorado por git.
-- Respaldo: [Google Drive](https://drive.google.com/file/d/1jnBumWW9EzCBGUq41UP1m8_YVCm1zdVl/view).
-- SHA-256: `92360ae29b38caf41d73ce92dd9918136da242e616ca175f6c33b512b50b79df`.
+```bash
+python src/predecir.py --entrada data/ejemplo.csv --salida data/processed/predicciones_ejemplo.csv
+```
 
-El script comprueba el hash de una descarga nueva. Si el archivo ya existe, no lo vuelve a descargar ni revalida automáticamente. `python src/utils/download_data.py --force` descarga nuevamente.
+Las nueve entradas requeridas son `DEPARTAMENTO`, `NIVEL_GOBIERNO`,
+`TRABAJA_ENTIDAD_PUBLICA`, `TIPO_CAPACITACION`, `MODALIDAD`, `TIPO_CONVOCATORIA`,
+`NOMBRE_CAPACITACION`, `HORAS_ACADEMICAS` e `INICIO`. Fechas: `YYYY-MM-DD` o `YYYYMMDD`.
+No incluir resultados finales, nombres de personas ni documentos de identidad.
+El sistema rechaza meses sin modelo registrado. [Arquitectura y API](docs/arquitectura.md).
 
-## Evaluación reproducible
+## Reproducir el análisis
 
-Train tiene 29 336 filas / 158 ediciones y test 7 345 / 40. Los cinco folds de train se conservan mediante `PredefinedSplit` de `FOLD`. Ninguna edición cruza train/test ni folds.
+Descargar y verificar los tres archivos originales:
 
-Se comparan **DummyClassifier, regresión logística, árbol de decisión y random forest** mediante `ColumnTransformer` + `Pipeline`. La mediana, escala y categorías se aprenden únicamente con cada parte de entrenamiento. No se usan identificadores, estado final, edición, fold ni duración en días como predictoras.
+```bash
+python src/descargar_datos.py
+```
 
-Se reportan accuracy, precision, recall, F1, balanced accuracy, **Average Precision (AP)** y ROC-AUC con media y desviación entre folds. AP es un resumen de precision–recall y no se confunde con integración trapezoidal.
+Los archivos, direcciones, períodos y hashes están en [data/fuentes.json](data/fuentes.json).
+Si el proveedor cambia los bytes, el programa detiene el proceso. Los CSV originales y los
+resultados por participación se generan localmente y se excluyen de Git.
 
-Se elige el modelo por AP media; después se fija el umbral por máximo F1 de OOF de train. La F1 ajustada OOF es desarrollo y tiene sesgo de selección. El test se lee después de fijar la decisión y no se utiliza para cambiarla. El resumen ejecutado está en [plan-hacia-tf1.md](docs/plan-hacia-tf1.md) y las tablas en [reports/metrics/](reports/metrics/).
+El reentrenamiento reproduce la configuración fijada; no realiza otra búsqueda de modelos:
 
-El pipeline exportado recibe las diez columnas preparadas; no incluye toda la limpieza administrativa del CSV crudo. Los scores ponderados no están calibrados.
+```bash
+python src/entrenar.py --salida models/reentrenado.joblib
+python src/evaluar.py --modelo models/reentrenado.joblib --salida reports/metrics/evaluacion_reentrenado.json
+```
 
-## Entregables y estado
+Para comprobar el modelo registrado:
 
-- [x] Punto 1: definición del problema, objetivo y variable a predecir.
-- [x] Punto 2: selección del dataset, procedencia y descripción de las variables.
-- [x] Punto 3: análisis exploratorio de datos (EDA), distribuciones y relaciones.
-- [x] Punto 4: revisión de calidad y preparación de los datos.
-- [x] Punto 5: separación de entrenamiento y prueba, y cinco folds de validación por edición.
-- [x] Punto 6: flujo reproducible de preparación y clasificación.
-- [x] Punto 7: baseline ejecutado.
-- [x] Punto 8: al menos dos modelos (se comparan tres).
-- [x] Punto 9: evaluación preliminar e interpretación.
-- [x] Punto 10: hallazgos, limitaciones y plan TF1.
-- [x] Cuatro notebooks ejecutados, README y dependencias.
+```bash
+python src/evaluar.py
+```
 
-## Limitaciones principales
+La evaluación reconstruye la cohorte desde los CSV verificados, guarda métricas y genera
+`data/processed/predicciones.csv`. No sustituye el modelo registrado.
 
-Población inferida de estados finales; identidades enmascaradas; EDA y decisiones administrativas con observación del dataset completo; 17 nombres de curso compartidos entre train/test; composición distinta por tipos; solo 110 retirados; scores no calibrados; falta validación temporal e institucional. Las asociaciones e importancias no son causas. Detalle y mejoras en el plan TF1.
+Para explorar con Jupyter:
 
-## Licencia y atribución
+```bash
+jupyter notebook notebooks/
+```
 
-Datos: © Autoridad Nacional del Servicio Civil (SERVIR), Plataforma Nacional de Datos Abiertos, bajo [Open Data Commons Attribution License (ODC-By)](https://opendatacommons.org/licenses/by/1-0/).
+Los notebooks **01 → 04** conservan el análisis y modelamiento inicial, con su población y
+partición por ediciones. Para ejecutarlos basta descargar el reporte actual con
+`python src/descargar_datos.py --actual`. El notebook **05** explica la evaluación temporal
+y el modelo registrado; no necesita ejecutar los anteriores. Sus poblaciones difieren y sus
+conteos no se deben comparar directamente.
+
+## Estructura
+
+```text
+├── src/                 # Datos, modelos, entrenamiento, evaluación, CLI y aplicación
+├── tests/               # Pruebas del pipeline, cortes temporales, modelos y API
+├── notebooks/           # EDA, preparación, partición y evaluación
+├── data/
+│   ├── fuentes.json     # Procedencia y versiones de los tres reportes
+│   ├── ejemplo.csv      # Entradas para probar la aplicación
+│   ├── raw/             # Descargas originales, fuera de Git
+│   └── processed/       # Datos y predicciones derivados, fuera de Git
+├── models/              # Modelo registrado y metadatos con SHA-256
+├── reports/             # Figuras, métricas iniciales y evidencia temporal consolidada
+├── docs/                # Problema, datos, metodología, resultados y arquitectura
+└── requirements.txt
+```
+
+## Pruebas
+
+```bash
+python -m unittest discover -s tests -q
+```
+
+Las 18 pruebas actuales comprueban la separación temporal y por edición, exclusión de etiquetas en inferencia,
+estabilidad de los perfiles, validación de entradas, artefacto persistido y rutas HTTP.
+Las rutas se prueban en memoria; el navegador y el puerto TCP deben comprobarse en el equipo
+donde se ejecute la aplicación.
+
+## Documentación
+
+- [Problema y alcance](docs/definicion-problema.md).
+- [Datos y procedencia](docs/dataset-y-procedencia.md).
+- [Metodología](docs/metodologia.md).
+- [Resultados e interpretación](docs/resultados.md).
+- [Arquitectura y contrato de la API](docs/arquitectura.md).
+
+Proyecto desarrollado para **Data Mining Tools, UPC, período 202620**, por Ronal Sebastian
+Cueto Ninaja y Sebastián Alonso Yparraguirre Aquino. Se utilizó Codex como apoyo de desarrollo;
+la revisión e interpretación de los resultados corresponde al equipo.
+
+Datos: © SERVIR, Plataforma Nacional de Datos Abiertos, bajo
+[Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/1-0/).

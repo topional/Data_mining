@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riesgo en capacitaciones SERVIR/ENAP</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#142638;background:#f1f5f9}body{margin:0}main{max-width:1080px;margin:auto;padding:32px 20px}h1{font-size:34px;letter-spacing:-1px;margin:8px 0}h2{font-size:21px}.tag{font-size:13px;font-weight:700;color:#087f8c;text-transform:uppercase;letter-spacing:1px}.lead{color:#52677c;max-width:790px;line-height:1.6}.card{background:white;border:1px solid #dbe4ed;border-radius:14px;padding:24px;margin:20px 0}.notice{background:#fff4dc;border-left:4px solid #d99a19;padding:14px 18px;line-height:1.5}.buttons{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:16px 0}button{border:0;border-radius:8px;padding:12px 18px;background:#087f8c;color:white;font-weight:650;cursor:pointer}button.secondary{color:#142638;background:#e8eef5}button:disabled{opacity:.5;cursor:wait}textarea{width:100%;box-sizing:border-box;min-height:300px;font:13px/1.5 ui-monospace,monospace;border:1px solid #c5d3e0;border-radius:9px;padding:14px;background:#f8fafc}input{max-width:100%}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:12px 8px;text-align:left;border-bottom:1px solid #e2e8f0}th{color:#52677c}.scroll{overflow-x:auto}.error{color:#b42318;white-space:pre-wrap}small{color:#52677c}#estado{font-weight:650}.pill{border-radius:16px;padding:4px 10px;background:#fff0d2;color:#805000}footer{font-size:13px;color:#52677c;line-height:1.5}
+</style></head><body><main>
+<div class="tag">SERVIR / ENAP · Análisis de capacitaciones</div>
+<h1>Riesgo en capacitaciones de SERVIR / ENAP</h1>
+<p class="lead">Exploración del modelo de riesgo: combinación de regresión logística y variables de K-Means. Produce un score y una alerta de posible desaprobación o retiro.</p>
+<div class="notice"><strong>Evaluación retrospectiva.</strong> Solo participaciones con afiliación pública declarada SI y fechas de enero a mayo de 2026. No es una herramienta institucional validada. El score no es una probabilidad calibrada y una alerta puede ser falsa.</div>
+<section class="card"><h2>1. Preparar participaciones</h2>
+<p>Edite los ejemplos sin añadir nombres, documentos ni resultados finales. El mes del curso determina la versión del modelo; el umbral está fijado en 0,10.</p>
+<div class="buttons"><button id="ejemplo" class="secondary">Cargar ejemplos públicos</button><a href="/api/esquema" target="_blank" rel="noopener">Ver columnas admitidas</a></div>
+<textarea id="entrada" aria-label="Participaciones en formato JSON" spellcheck="false"></textarea>
+<div class="buttons"><button id="predecir">Calcular alertas</button><span id="estado" role="status"></span></div>
+<details><summary>Usar un archivo CSV</summary><p>CSV UTF-8 separado por comas, con las mismas columnas de los ejemplos. Las columnas de mes y año son opcionales y se calculan desde INICIO.</p>
+<div class="buttons"><input id="archivo" type="file" accept=".csv,text/csv" aria-label="Archivo CSV"><button id="csv" class="secondary">Evaluar CSV</button></div></details>
+<p id="error" class="error" role="alert"></p></section>
+<section class="card" id="salida" hidden><h2>2. Revisar resultado</h2><p id="resumen"></p>
+<div class="scroll"><table><thead><tr><th>Fila</th><th>Curso</th><th>Score de riesgo</th><th>Alerta</th><th>Versión</th></tr></thead><tbody id="filas"></tbody></table></div>
+<div class="buttons"><button id="descargar" class="secondary">Descargar resultados JSON</button></div><small>La alerta orienta la revisión del ejemplo; no confirma que la persona vaya a desaprobar o retirarse.</small></section>
+<footer><p>Resultado experimental sobre 10 323 participaciones SI: 366 riesgos detectados y 1 775 falsas alertas. Selección académica posterior a revisar 2026; confirmación independiente pendiente.</p>
+<p>Fuente: Reporte de Servidores Civiles Capacitados, SERVIR · Plataforma Nacional de Datos Abiertos. <a href="/api/modelo" target="_blank" rel="noopener">Consultar criterio de selección y limitaciones</a>.</p></footer>
+</main><script>
+let resultado=null;const $=id=>document.getElementById(id);
+async function recibir(res){const data=await res.json();if(!res.ok)throw new Error(data.error||'No se pudo completar la operación');return data;}
+async function ejemplos(){try{const d=await recibir(await fetch('/api/ejemplo'));$('entrada').value=JSON.stringify(d.registros,null,2);$('error').textContent='';}catch(e){$('error').textContent=e.message;}}
+function mostrar(d){resultado=d;$('salida').hidden=false;$('resumen').textContent=`${d.n} participaciones · ${d.alertas} alertas · umbral ${d.umbral.toFixed(2)}`;$('filas').replaceChildren();for(const r of d.resultados){const tr=document.createElement('tr');for(const valor of [r.fila,r.curso,r.score_riesgo.toFixed(4),r.alerta_riesgo?'Revisar':'Sin alerta',r.fecha_modelo]){const td=document.createElement('td');td.textContent=valor;tr.append(td);}$('filas').append(tr);}}
+async function ejecutar(tipo){$('error').textContent='';$('estado').textContent='Calculando…';$('predecir').disabled=true;$('csv').disabled=true;try{let res;if(tipo==='csv'){const f=$('archivo').files[0];if(!f)throw new Error('Seleccione un CSV');res=await fetch('/api/csv',{method:'POST',headers:{'Content-Type':'text/csv'},body:await f.text()});}else{res=await fetch('/api/predecir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({registros:JSON.parse($('entrada').value)})});}mostrar(await recibir(res));$('estado').textContent='Resultado listo';}catch(e){$('salida').hidden=true;$('error').textContent=e.message;$('estado').textContent='Revise la entrada';}finally{$('predecir').disabled=false;$('csv').disabled=false;}}
+$('ejemplo').onclick=ejemplos;$('predecir').onclick=()=>ejecutar('json');$('csv').onclick=()=>ejecutar('csv');$('descargar').onclick=()=>{if(!resultado)return;const url=URL.createObjectURL(new Blob([JSON.stringify(resultado,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='resultado_riesgo.json';a.click();URL.revokeObjectURL(url);};ejemplos();
+</script></body></html>

@@ -1,0 +1,66 @@
+{
+  "modelo_final_academico": "Media50/50 de logística y logística con distancias a KMeans4, semilla42",
+  "regla_de_cierre": "Entre alternativas registradas de las seis rondas comparables: mínimoFP conservando al menos las366 detecciones de la referencia temporal anterior",
+  "regla_fijada_al_cierre": true,
+  "seleccion_posterior_a_2026": true,
+  "no_equivale_a_ganador_universal": true,
+  "no_cumplio_regla_inicial_2025": true,
+  "comparaciones_registradas": 181,
+  "incluye_repeticiones_del_control": true,
+  "cohorte": "TRABAJA_ENTIDAD_PUBLICA=SI",
+  "n": 10323,
+  "riesgos": 644,
+  "metricas": {
+    "n": 10323,
+    "positivos": 644,
+    "ap": 0.17691336258995746,
+    "precision": 0.17094815506772537,
+    "recall": 0.5683229813664596,
+    "f1": 0.2628366247755835,
+    "tp": 366,
+    "fp": 1775,
+    "fn": 278,
+    "tn": 7904,
+    "alertas": 2141
+  },
+  "escenario": "prob_10",
+  "umbral": 0.1,
+  "si_exigimos_367_detecciones": {
+    "tp": 367,
+    "fp": 1884,
+    "modelo": "todos_tres_clases"
+  },
+  "artefacto": {
+    "path": "models/modelo.joblib",
+    "sha256": "b7af1132306d4f213afcab26255d0c82970993156e1831b5f513b69ef2675a6a"
+  },
+  "versiones": [
+    {
+      "corte": "2026-01-01"
+    },
+    {
+      "corte": "2026-02-01"
+    },
+    {
+      "corte": "2026-03-01"
+    },
+    {
+      "corte": "2026-04-01"
+    },
+    {
+      "corte": "2026-05-01"
+    }
+  ],
+  "limites": [
+    "Elección final académica tras examinar2026; no validación independiente ni promoción por criterio original2025",
+    "Los modelos mensuales no equivalen a un único modelo desplegado en cualquier fecha",
+    "Demostración limitada a enero–mayo2026 y SI; no predicción institucional validada",
+    "Inicio y disponibilidad son proxies; no se acredita disponibilidad pública histórica de los mismos bytes",
+    "Scores sin calibración prospectiva, precisión17,09% y recall56,83% observados, con muchas falsas alertas restantes"
+  ],
+  "migracion_codigo": {
+    "sin_reentrenar": true,
+    "predicciones_verificadas": 10323,
+    "tolerancia": 1e-12
+  }
+}
