@@ -266,11 +266,10 @@ el análisis de errores y las precauciones de interpretación están en
 - [x] Métricas, diagnósticos de errores e interpretación global documentados.
 - [x] Modelo, transformaciones, API e interfaz local incluidos.
 - [x] README, dependencias y pruebas de reproducción actualizados.
-- [ ] Consolidar tabla explícita de evolución TP1 → TF1 y matriz de decisiones de herramientas.
+- [ ] Consolidar la evolución del proyecto y la matriz de decisiones de herramientas.
 - [ ] Completar la trazabilidad reproducible de las comparaciones principales y la interpretación.
-- [ ] Profundizar ejemplos concretos de errores para la sustentación.
-- [ ] Verificar la demostración en navegador y la aceptación de Tornado como alternativa académica.
-- [ ] Preparar la presentación final y la sustentación de 12 minutos.
+- [ ] Profundizar el análisis de casos concretos de error.
+- [ ] Verificar la aplicación en navegador en el equipo de ejecución.
 
 ## Limitaciones principales
 
