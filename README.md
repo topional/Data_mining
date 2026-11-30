@@ -2,7 +2,7 @@
 
 ---
 
-![Logo de la UPC](https://raw.githubusercontent.com/topional/Data_mining/main/docs/images/upc_logo.png "Universidad Peruana de Ciencias Aplicadas")
+![Logo de la UPC](docs/images/upc_logo.png "Universidad Peruana de Ciencias Aplicadas")
 
 Universidad Peruana de Ciencias Aplicadas
 
@@ -49,7 +49,7 @@ no necesariamente una persona única. `y=0` corresponde a APROBADO y `y=1` a
 DESAPROBADO/RETIRADO. Las participaciones acreditadas solo por asistencia se excluyen.
 
 El TP1 inició el análisis con el reporte de **83 930 filas × 20 columnas** y una población de
-modelamiento de **36 681 participaciones de 198 ediciones con evaluación**. Esta rama incorpora
+modelamiento de **36 681 participaciones de 198 ediciones con evaluación**. El proyecto incorpora
 históricos, evaluación temporal, perfiles K-Means y una aplicación con API. La evaluación
 mensual se limita a **10 323 participaciones con afiliación pública declarada SI**, iniciadas
 entre enero y mayo de 2026, con 644 riesgos. SI es una proxy administrativa, no una condición
@@ -115,12 +115,7 @@ Entorno verificado con **Python 3.14.7**, scikit-learn 1.9.1 y pandas 3.0.6. Los
 originales se desarrollaron con Python 3.13. Se necesita internet para instalar dependencias
 y descargar los reportes; la inferencia posterior funciona localmente con el artefacto incluido.
 
-Abrir una terminal en la raíz del repositorio `Data_mining`. Para obtener esta rama:
-
-```bash
-git clone --branch feat/tp1-modelamiento-evaluacion https://github.com/topional/Data_mining.git
-cd Data_mining
-```
+Abrir una terminal en la raíz del repositorio `Data_mining`, donde se encuentra `requirements.txt`.
 
 ### Linux (Bash)
 
@@ -238,7 +233,7 @@ El reentrenamiento reprodujo los **10 323 scores y las mismas alertas**, con tol
 1e-12. Evidencia en [reproducibilidad.json](reports/metrics/reproducibilidad.json).
 Estos comandos reproducen el modelo fijado, no todas las búsquedas históricas descartadas.
 
-## Resultados de esta rama
+## Resultados del proyecto
 
 Comparación sobre las mismas 10 323 participaciones SI y 644 riesgos:
 
@@ -285,11 +280,6 @@ selección repetida sobre 2026 conocido; pocos retiros y scores sin calibración
 El 82,92 % de los riesgos comparte entradas idénticas con algún aprobado. La precisión observada
 sigue siendo baja. Las asociaciones e importancias no son causas ni prueban que una intervención
 evitaría el desenlace. La validación en un período independiente queda como trabajo futuro.
-
-## Uso de IA generativa
-
-Se utilizó Codex como apoyo para código, experimentación, pruebas y documentación. El equipo
-es responsable de revisar, explicar y sustentar las decisiones, resultados y limitaciones.
 
 ## Licencia y atribución
 
