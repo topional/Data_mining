@@ -100,7 +100,7 @@ Data_mining/
 │   └── interfaz.html
 ├── models/                 # modelo.joblib y metadata.json registrados
 ├── reports/figures/  reports/metrics/
-├── tests/                  # 21 pruebas
+├── tests/                  # 22 pruebas
 ├── Dockerfile  requirements.txt  requirements-app.txt
 └── docs/
 ```
@@ -150,6 +150,12 @@ Las entradas son once: `DEPARTAMENTO`, `PROVINCIA`, `DISTRITO` (de la entidad; s
 `NOMBRE_CAPACITACION`, `HORAS_ACADEMICAS` e `INICIO`. El sistema solo admite afiliación SI e inicios
 entre enero y mayo de 2026.
 
+También se puede subir el **reporte de SERVIR tal como se descarga** (hasta 50 MB, separado por `;`).
+La app evalúa solo las filas dentro del alcance y dice cuántas excluyó y por qué. Con el reporte
+dic-2025–may-2026 evalúa 37 033 de 83 930 filas. Los reportes de 2024–2025 no tienen filas evaluables:
+cada versión mensual se entrenó con datos anteriores a su mes, y puntuar meses pasados con versiones
+de 2026 usaría información posterior (fuga temporal).
+
 Contingencia sin Python local: `docker build -t riesgo-servir .` y `docker run -p 8501:8501 riesgo-servir`.
 También se puede predecir desde la terminal:
 
@@ -193,7 +199,7 @@ Detalle en [Resultados](docs/resultados.md).
 - [x] Protocolo pre-registrado, Optuna, MLflow y holdout único.
 - [x] K-Means justificado (silueta, codo, PCA) e interpretabilidad SHAP global y local.
 - [x] Análisis de errores con casos concretos e hipótesis.
-- [x] API FastAPI, interfaz, Dockerfile y 21 pruebas.
+- [x] API FastAPI, interfaz, Dockerfile y 22 pruebas.
 - [x] Evolución TP1→TF1, matriz de herramientas y conclusiones.
 - [ ] Validación con el próximo reporte semestral de SERVIR (jun–nov 2026).
 

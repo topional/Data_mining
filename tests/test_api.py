@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from threadpoolctl import threadpool_limits
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
-from app import crear_app, ServicioFinal
+from app import crear_app, ServicioFinal, MAX_BYTES
 from modelos import LogisticaCurso
 from datos import ENTRADAS, preparar_entrada
 from modelos import SistemaFinalMensual
@@ -78,8 +78,25 @@ class ApiTests(unittest.TestCase):
         for body in [b'no es json', b'{}', b'{"registros":[]}', b'{"registros":[{"x":1}]}']:
             r = self.cliente.post('/api/predecir', content=body, headers={'Content-Type': 'application/json'})
             self.assertEqual(r.status_code, 400, body); self.assertIn('error', r.json())
-        r = self.cliente.post('/api/csv', content=b'a' * 5_000_001)
+        r = self.cliente.post('/api/csv', content=b'a' * (MAX_BYTES + 1))
         self.assertEqual(r.status_code, 413)
+
+    def test_csv_reporte_servir_original_filtra_y_explica(self):
+        # Encabezados del reporte histórico (alias, tildes, ;) con filas evaluables y fuera de alcance.
+        x = self.x.rename(columns={'NOMBRE_CAPACITACION': 'NONBRE_CAPACITACIÓN',
+                                   'TRABAJA_ENTIDAD_PUBLICA': 'TRABAJA_ENTIDAD PUBLICA'})
+        x = x.drop(columns='INICIO').assign(FECHA_INICIO=['20250110', '20240301', '20250115'],
+                                            FECHA_TERMINO='20250130', ESTADO_CAPACITACIÓN='Aprobado', DNI='****')
+        x.loc[2, 'TRABAJA_ENTIDAD PUBLICA'] = 'NO'
+        r = self.cliente.post('/api/csv', content=x.to_csv(index=False, sep=';').encode('utf-8-sig'))
+        self.assertEqual(r.status_code, 200, r.text)
+        d = r.json()
+        self.assertEqual((d['n'], d['total_archivo']), (1, 3))
+        self.assertEqual([f['fila'] for f in d['resultados']], [1])
+        self.assertEqual(d['excluidas'], {'datos incompletos o inválidos': 0, 'afiliación distinta de SI': 1,
+                                          'mes sin versión del modelo': 1})
+        r = self.cliente.post('/api/csv', content=x.iloc[1:].to_csv(index=False, sep=';').encode())
+        self.assertEqual(r.status_code, 400); self.assertIn('Ninguna de las 2 filas', r.json()['error'])
 
     def test_ruta_con_artefacto_registrado(self):
         servicio = ServicioFinal()

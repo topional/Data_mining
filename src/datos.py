@@ -73,6 +73,36 @@ def preparar_entrada(datos):
     x['HORAS_ACADEMICAS'] = horas
     x['MES_INICIO'], x['ANIO_INICIO'], x['INICIO'] = fecha.dt.month, fecha.dt.year, fecha
     return x
+def entrada_desde_reporte(bruto, meses):
+    """Convierte un reporte SERVIR tal como se publica en entradas del modelo.
+
+    Devuelve las filas evaluables, su número de fila en el archivo y cuántas se excluyeron por motivo.
+    """
+    x = bruto.copy()
+    x.columns = armonizar_columnas(x.columns)
+    if "TIPO_FORMACION" in x:  # mismo criterio que leer_fuentes: el código C no distingue MOOC
+        x["TIPO_CAPACITACION"] = x["TIPO_FORMACION"]
+    x["INICIO"] = x["FECHA_INICIO"].astype(str).str.strip()
+    faltan = set(ENTRADAS)-set(x)
+    if faltan: raise ValueError('El reporte no tiene las columnas: '+', '.join(sorted(faltan)))
+    x = x[ENTRADAS]
+    fecha = pd.to_datetime(x.INICIO, format="%Y%m%d", errors="coerce")
+    horas = pd.to_numeric(x.HORAS_ACADEMICAS, errors="coerce")
+    completo = x[CATEGORICAS + TERRITORIALES].map(lambda v: bool(str(v).strip())).all(axis=1)
+    valido = completo & fecha.notna() & horas.gt(0) & np.isfinite(horas)
+    si = x.TRABAJA_ENTIDAD_PUBLICA.map(normalizar).eq("SI")
+    con_modelo = fecha.dt.strftime("%Y-%m-01").isin(set(meses))
+    excluidas = {"datos incompletos o inválidos": int((~valido).sum()),
+                 "afiliación distinta de SI": int((valido & ~si).sum()),
+                 "mes sin versión del modelo": int((valido & si & ~con_modelo).sum())}
+    ok = valido & si & con_modelo
+    if not ok.any():
+        detalle = '; '.join(f'{k}: {v}' for k, v in excluidas.items() if v)
+        raise ValueError(f'Ninguna de las {len(x)} filas es evaluable ({detalle}). El modelo solo tiene '
+                         f'versiones para {min(meses)[:7]} a {max(meses)[:7]}, afiliación SI.')
+    return x.loc[ok].reset_index(drop=True), (np.flatnonzero(ok)+1).tolist(), excluidas
+
+
 def leer_fuentes(root):
     root = Path(root)
     hashes = {}
