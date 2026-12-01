@@ -211,10 +211,9 @@ Las asociaciones y explicaciones no son causas.
 
 ## Uso de herramientas de IA generativa
 
-Se usó un asistente de IA (Claude Code) como apoyo técnico para:
+Se usó un asistente de IA como apoyo técnico para:
 - revisar el proyecto contra el enunciado y la rúbrica;
-- buscar la fuente territorial y leer el diccionario oficial de SERVIR;
-- escribir y depurar código (Optuna/MLflow, FastAPI, SHAP, unión territorial);
+- depurar código (Optuna/MLflow, FastAPI, SHAP, unión territorial);
 - redactar borradores de documentación.
 
 El protocolo, las decisiones y las conclusiones fueron revisados por el equipo, que puede justificarlos
