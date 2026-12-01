@@ -10,11 +10,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from utilidades import sha
-from datos import ENTRADAS
+from datos import ENTRADAS, armonizar_columnas, entrada_desde_reporte
 
 ROOT = Path(__file__).resolve().parents[1]
-MAX_BYTES = 5_000_000
-MAX_FILAS = 20_000
+MAX_BYTES = 50_000_000  # el reporte SERVIR más grande pesa ~35 MB
+MAX_FILAS = 100_000
 CLAVES_MODELO = ['modelo', 'protocolo', 'seleccion', 'n', 'riesgos', 'metricas', 'umbral',
                  'territorio', 'limites']
 
@@ -83,20 +83,34 @@ def crear_app(servicio=None):
 
     async def procesar(request, leer):
         cuerpo = await request.body()
-        if len(cuerpo) > MAX_BYTES: return error(413, 'Petición demasiado grande')
+        if len(cuerpo) > MAX_BYTES:
+            return error(413, f'Archivo demasiado grande: máximo {MAX_BYTES // 1_000_000} MB')
         try:
-            return servicio.predecir(leer(cuerpo))
+            registros, info = leer(cuerpo)
+            resultado = servicio.predecir(registros)
         except (ValueError, TypeError, UnicodeError, KeyError, pd.errors.ParserError) as e:
             return error(400, str(e) or 'Entrada inválida')
+        if 'filas' in info:
+            for fila, origen in zip(resultado['resultados'], info.pop('filas')): fila['fila'] = origen
+        return {**resultado, **info}
 
     def leer_json(cuerpo):
         payload = json.loads(cuerpo)
         if not isinstance(payload, dict) or set(payload) != {'registros'}:
             raise ValueError('Use un objeto JSON con una única clave: registros')
-        return payload['registros']
+        return payload['registros'], {}
 
     def leer_csv(cuerpo):
-        return pd.read_csv(StringIO(cuerpo.decode('utf-8-sig')), keep_default_na=False).to_dict(orient='records')
+        try: texto = cuerpo.decode('utf-8-sig')
+        except UnicodeDecodeError: texto = cuerpo.decode('cp1252')
+        encabezado = texto.split('\n', 1)[0]
+        sep = ';' if encabezado.count(';') > encabezado.count(',') else ','  # SERVIR publica con ;
+        df = pd.read_csv(StringIO(texto), sep=sep, dtype=str, keep_default_na=False)
+        if 'FECHA_INICIO' not in armonizar_columnas(df.columns):
+            return df.to_dict(orient='records'), {}
+        x, filas, excluidas = entrada_desde_reporte(df, servicio.sistema.versiones)
+        return x.to_dict(orient='records'), {'reporte_servir': True, 'total_archivo': len(df),
+                                             'excluidas': excluidas, 'filas': filas}
 
     @app.post('/api/predecir')
     async def predecir(request: Request): return await procesar(request, leer_json)

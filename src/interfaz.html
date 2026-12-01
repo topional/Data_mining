@@ -125,7 +125,7 @@ footer p { margin: 6px 0; }
       <div class="drop" id="drop">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
         <strong id="archivo-nombre">Arrastra un CSV aquí o haz clic para elegirlo</strong>
-        <span>UTF-8, separado por comas, con las mismas columnas que los ejemplos</span>
+        <span>El reporte de SERVIR tal como se descarga (separado por ;) o un CSV con las columnas de los ejemplos · máx. 50 MB</span>
         <input id="archivo" type="file" accept=".csv,text/csv" aria-label="Archivo CSV">
       </div>
       <div class="row">
@@ -144,6 +144,7 @@ footer p { margin: 6px 0; }
       <div class="stat"><b id="r-alertas">0</b><span>Alertas para revisar</span></div>
       <div class="stat"><b id="r-umbral">—</b><span>Umbral aplicado</span></div>
     </div>
+    <p id="resumen-reporte" class="muted" hidden></p>
     <div class="toolbar">
       <label class="check"><input type="checkbox" id="solo-alertas"> Mostrar solo alertas</label>
       <div class="row" style="margin:0">
@@ -158,6 +159,7 @@ footer p { margin: 6px 0; }
         <tbody id="filas"></tbody>
       </table>
     </div>
+    <p id="recorte" class="muted" hidden></p>
     <p class="muted">La alerta orienta la revisión de la edición; no confirma que la persona vaya a desaprobar o retirarse.</p>
   </section>
 
@@ -172,6 +174,8 @@ footer p { margin: 6px 0; }
 const $ = id => document.getElementById(id);
 const numero = new Intl.NumberFormat('es-PE');
 const pct = v => `${(v * 100).toFixed(1)} %`;
+const MAX_BYTES = 50_000_000;  // igual que MAX_BYTES en app.py
+const MAX_TABLA = 1000;        // dibujar decenas de miles de filas bloquea el navegador
 let resultado = null;
 
 async function api(ruta, opciones) {
@@ -245,7 +249,10 @@ function insignia(alerta) {
 function renderResultados() {
   if (!resultado) return;
   const soloAlertas = $('solo-alertas').checked;
-  const filas = resultado.resultados.filter(r => !soloAlertas || r.alerta_riesgo);
+  const todas = resultado.resultados.filter(r => !soloAlertas || r.alerta_riesgo);
+  const filas = todas.slice(0, MAX_TABLA);
+  $('recorte').hidden = todas.length <= MAX_TABLA;
+  $('recorte').textContent = `Se muestran ${numero.format(MAX_TABLA)} de ${numero.format(todas.length)} filas; descargue el CSV para verlas todas.`;
   $('filas').replaceChildren(...filas.map(r => {
     const tr = document.createElement('tr');
     tr.append(
@@ -273,6 +280,12 @@ function mostrar(data) {
   $('r-n').textContent = numero.format(data.n);
   $('r-alertas').textContent = numero.format(data.alertas);
   $('r-umbral').textContent = data.umbral.toFixed(3);
+  $('resumen-reporte').hidden = !data.reporte_servir;
+  if (data.reporte_servir) {
+    const motivos = Object.entries(data.excluidas).filter(([, n]) => n).map(([m, n]) => `${m}: ${numero.format(n)}`);
+    $('resumen-reporte').textContent = `Reporte SERVIR: ${numero.format(data.n)} de ${numero.format(data.total_archivo)} filas evaluadas`
+      + (motivos.length ? ` · excluidas por ${motivos.join(' · ')}` : '') + '. La columna Fila es la posición en el archivo.';
+  }
   $('salida').hidden = false;
   renderResultados();
   $('estado').textContent = `Resultado listo: ${data.alertas} alerta(s) en ${data.n} participaciones.`;
@@ -301,6 +314,7 @@ function peticionJson() {
 async function peticionCsv() {
   const archivo = $('archivo').files[0];
   if (!archivo) throw new Error('Seleccione un archivo CSV.');
+  if (archivo.size > MAX_BYTES) throw new Error(`El archivo pesa ${(archivo.size / 1e6).toFixed(1)} MB; el máximo es ${MAX_BYTES / 1e6} MB.`);
   return ['/api/csv', { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: await archivo.text() }];
 }
 

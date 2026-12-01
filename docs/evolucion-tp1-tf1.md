@@ -19,7 +19,7 @@ Los cambios del TF1 responden a esa retroalimentación y a debilidades detectada
 | Interpretabilidad | Importancia de entradas del árbol | SHAP exacto global y local sobre el sistema final; contribución por modalidad e IDH | Explicar el modelo final en las variables originales, incluida la mezcla mensual |
 | Errores | Errores por edición y segmento en test | Casos concretos (VP, FP, FN), segmentos por mes, modalidad, macrorregión, nivel de unión y sexo (auditoría), deriva por curso, tabla de hipótesis evidencia/especulación | Rúbrica TF: proponer causas y separar evidencia de especulación |
 | Despliegue | — | FastAPI + uvicorn con interfaz HTML, `/docs`, validación de entradas; Dockerfile de contingencia | Herramienta del curso para servicios de inferencia (el intermedio usaba Tornado) |
-| Reproducibilidad | Notebooks 01–04 | Scripts `descargar_datos.py` → `experimentar.py` → `entrenar.py` → `evaluar.py`; 21 pruebas; reentrenamiento idéntico en la misma plataforma | Reproducir sin abrir notebooks |
+| Reproducibilidad | Notebooks 01–04 | Scripts `descargar_datos.py` → `experimentar.py` → `entrenar.py` → `evaluar.py`; 22 pruebas; reentrenamiento idéntico en la misma plataforma | Reproducir sin abrir notebooks |
 
 ## Qué cambió en los resultados
 

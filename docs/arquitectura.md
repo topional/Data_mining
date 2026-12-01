@@ -52,7 +52,15 @@ es un valor válido. Las fechas aceptan `YYYY-MM-DD` o `YYYYMMDD`. Se rechazan:
 - afiliación distinta de SI;
 - meses sin versión registrada.
 
-Errores: 400 para entradas inválidas y 413 para peticiones de más de 5 MB; el máximo es 20 000 filas.
+`POST /api/csv` también acepta el **reporte de SERVIR tal como se descarga** (separado por `;`, con
+encabezados actuales o históricos). En ese caso no rechaza el archivo completo: evalúa solo las filas
+SI con mes registrado. La respuesta añade `total_archivo` y `excluidas` (cuántas filas se descartaron
+por datos inválidos, por afiliación distinta de SI o por mes sin versión), y `fila` indica la
+posición en el archivo. Un reporte sin filas evaluables, como los de 2024–2025, devuelve 400 con ese
+desglose.
+
+Errores: 400 para entradas inválidas y 413 para peticiones de más de 50 MB (el reporte más grande pesa
+~35 MB); el máximo es 100 000 filas evaluables.
 Las respuestas incluyen `Cache-Control: no-store` y no se guardan los datos enviados.
 
 ```bash
