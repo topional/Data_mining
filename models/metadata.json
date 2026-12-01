@@ -1,0 +1,104 @@
+{
+  "modelo": "Logística multiclase (C=9.98) y logística con 7 perfiles K-Means (peso 0.63) con contexto territorial",
+  "config": {
+    "familia": "logistica",
+    "territorio": true,
+    "C": 9.977912636975583,
+    "class_weight": null,
+    "k": 7,
+    "peso_perfiles": 0.634233959667274
+  },
+  "protocolo": "Selección con Optuna sobre orígenes ago–dic 2025 (AP media); umbral por máximo F1 de desarrollo; holdout ene–may 2026 evaluado una vez (reports/metrics/protocolo_tf.json)",
+  "seleccion": {
+    "trial": 23,
+    "mlflow_run_trial": "fab66a6ac4ed42609b0d5b4082a8296a",
+    "mlflow_run_busqueda": "8f2389e4af8647c9b00f6be4ee6d5088",
+    "protocolo_sha256": "0dbae30c1412ec6f6b2edac31eea3d6cec74151213ee5b381122fad5714b6a52"
+  },
+  "cohorte": "TRABAJA_ENTIDAD_PUBLICA=SI",
+  "umbral": 0.3119785348419198,
+  "n": 10323,
+  "riesgos": 644,
+  "metricas": {
+    "n": 10323,
+    "positivos": 644,
+    "ap": 0.17616575192300155,
+    "precision": 0.2631578947368421,
+    "recall": 0.062111801242236024,
+    "f1": 0.10050251256281408,
+    "tp": 40,
+    "fp": 112,
+    "fn": 604,
+    "tn": 9567,
+    "alertas": 152
+  },
+  "territorio": {
+    "fuente": "data/fuentes_externas.json",
+    "cobertura_cohorte": {
+      "DISTRITO": 0.6924,
+      "DEPARTAMENTO": 0.1736,
+      "PROVINCIA": 0.0877,
+      "NINGUNO": 0.0463
+    }
+  },
+  "artefacto": {
+    "path": "models/modelo.joblib",
+    "sha256": "8e58e0d70f0301856d34dea6b1162d91a9437d5871717890fd6463fc6f5e7465"
+  },
+  "fuentes_sha256": {
+    "mayo_2024_mayo_2025": "7b3ceb1244fe59472979e8891bc57998af4dde3d49c09dcd67c139ec3be152fd",
+    "junio_noviembre_2025": "f587ce86eaba81aefd83929fbc605003a5d75785b0fe1c12add3872d54beb04b",
+    "diciembre_2025_mayo_2026": "92360ae29b38caf41d73ce92dd9918136da242e616ca175f6c33b512b50b79df"
+  },
+  "ventanas": [
+    {
+      "corte": "2026-01-01",
+      "train": 44423,
+      "reservado_cal": 1442,
+      "evaluacion_si": 463,
+      "max_disponible_train": "2025-12-31 00:00:00",
+      "segundos": 6.42
+    },
+    {
+      "corte": "2026-02-01",
+      "train": 45170,
+      "reservado_cal": 1190,
+      "evaluacion_si": 4823,
+      "max_disponible_train": "2025-12-31 00:00:00",
+      "segundos": 5.49
+    },
+    {
+      "corte": "2026-03-01",
+      "train": 45897,
+      "reservado_cal": 990,
+      "evaluacion_si": 3171,
+      "max_disponible_train": "2026-01-19 00:00:00",
+      "segundos": 5.64
+    },
+    {
+      "corte": "2026-04-01",
+      "train": 46680,
+      "reservado_cal": 1132,
+      "evaluacion_si": 1669,
+      "max_disponible_train": "2026-03-17 00:00:00",
+      "segundos": 5.87
+    },
+    {
+      "corte": "2026-05-01",
+      "train": 52085,
+      "reservado_cal": 1225,
+      "evaluacion_si": 197,
+      "max_disponible_train": "2026-04-19 00:00:00",
+      "segundos": 5.9
+    }
+  ],
+  "limites": [
+    "Demostración retrospectiva limitada a enero–mayo 2026 y afiliación SI; no predicción institucional validada",
+    "2026 ya había sido observado por el modelo intermedio; el holdout no es una muestra virgen",
+    "Inicio y disponibilidad de etiquetas son aproximaciones retrospectivas",
+    "El contexto territorial describe el distrito de la entidad (2018–2020), no al participante",
+    "Scores sin calibración prospectiva; muchas alertas pueden ser falsas",
+    "El umbral fijado con F1 de 2025 (0,312) es conservador en 2026: 152 alertas, recall 6,2 %. No se reajustó tras ver 2026; definir la política de alertas con un período nuevo",
+    "Reentrenar en otro sistema operativo/BLAS puede variar scores hasta ~0,004 (K-Means y lbfgs); la reproducción exacta se verifica en la misma plataforma"
+  ]
+}

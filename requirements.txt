@@ -9,3 +9,10 @@ seaborn==0.13.2
 ipython==9.17.1
 joblib==1.6.0
 nbformat==5.11.1
+threadpoolctl==3.7.0
+optuna==5.1.0
+mlflow==3.18.0
+shap==0.54.1
+fastapi==0.165.0
+uvicorn==0.55.0
+httpx==0.28.1

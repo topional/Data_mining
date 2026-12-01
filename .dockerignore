@@ -1,0 +1,8 @@
+.venv
+data/raw
+data/processed
+mlruns
+mlflow.db
+notebooks
+reports
+.git

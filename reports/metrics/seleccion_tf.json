@@ -1,0 +1,105 @@
+{
+  "protocolo_sha256": "0dbae30c1412ec6f6b2edac31eea3d6cec74151213ee5b381122fad5714b6a52",
+  "commit": "6c19b75ceb78cb2e4fb2efbfea7bbf5bf393e352",
+  "mlflow_run_busqueda": "8f2389e4af8647c9b00f6be4ee6d5088",
+  "trial": 23,
+  "mlflow_run_trial": "fab66a6ac4ed42609b0d5b4082a8296a",
+  "config": {
+    "familia": "logistica",
+    "territorio": true,
+    "C": 9.977912636975583,
+    "class_weight": null,
+    "k": 7,
+    "peso_perfiles": 0.634233959667274
+  },
+  "umbral": 0.3119785348419198,
+  "desarrollo": {
+    "candidato": "seleccionado",
+    "config": "{\"familia\": \"logistica\", \"territorio\": true, \"C\": 9.977912636975583, \"class_weight\": null, \"k\": 7, \"peso_perfiles\": 0.634233959667274}",
+    "ap_media_origenes": 0.1093876230571356,
+    "ap_2025-08-01": 0.08111636239989602,
+    "ap_2025-09-01": 0.07301396055326319,
+    "ap_2025-10-01": 0.1626044679191787,
+    "ap_2025-11-01": 0.08230811073589424,
+    "ap_2025-12-01": 0.1478952136774459,
+    "umbral": 0.3119785348419198,
+    "n": 8729,
+    "positivos": 574,
+    "ap": 0.1017572708042743,
+    "precision": 0.10998877665544332,
+    "recall": 0.34146341463414637,
+    "f1": 0.166383701188455,
+    "tp": 196,
+    "fp": 1586,
+    "fn": 378,
+    "tn": 6569,
+    "alertas": 1782
+  },
+  "importancia_hiperparametros": {
+    "C": 0.6386147684266584,
+    "peso_perfiles": 0.28930235061993254,
+    "k": 0.04919808887158115,
+    "territorio": 0.012790163326228295,
+    "class_weight": 0.010094628755599546,
+    "familia": 1.1293965162704418e-31,
+    "min_samples_leaf": 0.0,
+    "learning_rate": 0.0,
+    "max_leaf_nodes": 0.0
+  },
+  "referencias_desarrollo": {
+    "dummy_prior": {
+      "config": {
+        "familia": "dummy"
+      },
+      "umbral": 0.22729334906088378,
+      "ap_media_origenes": 0.07026870542099006,
+      "tp": 532,
+      "fp": 7476
+    },
+    "logistica_control": {
+      "config": {
+        "familia": "logistica",
+        "C": 1.0,
+        "class_weight": null,
+        "k": 0,
+        "territorio": false
+      },
+      "umbral": 0.2959631789924787,
+      "ap_media_origenes": 0.09655568376896802,
+      "tp": 129,
+      "fp": 1188
+    },
+    "registrada_intermedia": {
+      "config": {
+        "familia": "logistica",
+        "C": 1.0,
+        "class_weight": null,
+        "k": 4,
+        "peso_perfiles": 0.5,
+        "territorio": false
+      },
+      "umbral": 0.36294645730397007,
+      "ap_media_origenes": 0.10053371428603938,
+      "tp": 129,
+      "fp": 1105
+    },
+    "logistica_territorio": {
+      "config": {
+        "familia": "logistica",
+        "C": 1.0,
+        "class_weight": null,
+        "k": 0,
+        "territorio": true
+      },
+      "umbral": 0.22230448258409446,
+      "ap_media_origenes": 0.09702643805247435,
+      "tp": 186,
+      "fp": 2083
+    }
+  },
+  "fuentes_sha256": {
+    "mayo_2024_mayo_2025": "7b3ceb1244fe59472979e8891bc57998af4dde3d49c09dcd67c139ec3be152fd",
+    "junio_noviembre_2025": "f587ce86eaba81aefd83929fbc605003a5d75785b0fe1c12add3872d54beb04b",
+    "diciembre_2025_mayo_2026": "92360ae29b38caf41d73ce92dd9918136da242e616ca175f6c33b512b50b79df"
+  }
+}

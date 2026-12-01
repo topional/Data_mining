@@ -1,0 +1,11 @@
+{
+  "modelo": "TF (trial 23 de reports/metrics/seleccion_tf.json)",
+  "predicciones_verificadas": 10323,
+  "diferencia_maxima_score": 0.0,
+  "alertas_identicas": true,
+  "plataforma": "Windows 11, Python 3.13.7, scikit-learn 1.9.1, numpy 2.5.3",
+  "procedimiento": "python src/entrenar.py --salida <nuevo>.joblib y comparación de scores con models/modelo.joblib sobre la cohorte SI ene–may 2026",
+  "metricas_reproducidas_por_evaluar": {"tp": 40, "fp": 112, "fn": 604, "tn": 9567},
+  "nota_multiplataforma": "El modelo intermedio (TP→TF) se entrenó en Linux. Reentrenarlo en Windows con el código original cambia los scores hasta 0,0039 y las alertas de 366/1775 a 364/1772 (K-Means y lbfgs dependen de BLAS). La reproducción exacta se garantiza en la misma plataforma; entre plataformas se espera una diferencia pequeña.",
+  "pruebas_unitarias": 21
+}
