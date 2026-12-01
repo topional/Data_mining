@@ -1,0 +1,2 @@
+# el hash del protocolo se calcula sobre los bytes: no convertir fin de línea
+reports/metrics/protocolo_tf.json -text

@@ -18,7 +18,9 @@ def descargar(fuente, root=ROOT):
     destino.parent.mkdir(parents=True, exist_ok=True)
     temporal = destino.with_suffix('.csv.part')
     try:
-        with requests.get(fuente['url'], stream=True, timeout=(15, 120)) as r:
+        # El portal responde 418 al agente por defecto de requests.
+        with requests.get(fuente['url'], stream=True, timeout=(15, 120),
+                          headers={'User-Agent': 'Mozilla/5.0 (compatible; descarga-datos-abiertos)'}) as r:
             r.raise_for_status()
             with temporal.open('wb') as f:
                 for bloque in r.iter_content(1024*1024):
@@ -36,6 +38,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--actual', action='store_true', help='Solo el reporte usado por notebooks 01–04')
     args = parser.parse_args()
-    fuentes = json.loads((ROOT/'data/fuentes.json').read_text())
-    for fuente in fuentes[-1:] if args.actual else fuentes:
+    fuentes = json.loads((ROOT/'data/fuentes.json').read_text(encoding='utf-8'))
+    externas = json.loads((ROOT/'data/fuentes_externas.json').read_text(encoding='utf-8'))
+    for fuente in fuentes[-1:] if args.actual else fuentes + externas:
         descargar(fuente)

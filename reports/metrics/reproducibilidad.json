@@ -1,36 +1,11 @@
 {
+  "modelo": "TF (trial 23 de reports/metrics/seleccion_tf.json)",
   "predicciones_verificadas": 10323,
-  "tolerancia_absoluta": 1e-12,
-  "migracion_codigo_conserva_predicciones": true,
-  "reentrenamiento_conserva_predicciones": true,
-  "metricas": {
-    "n": 10323,
-    "positivos": 644,
-    "ap": 0.17691336258995746,
-    "precision": 0.17094815506772537,
-    "recall": 0.5683229813664596,
-    "f1": 0.2628366247755835,
-    "tp": 366,
-    "fp": 1775,
-    "fn": 278,
-    "tn": 7904,
-    "alertas": 2141
-  },
-  "pruebas_unitarias": 18,
-  "transporte_api": "Handlers HTTP reales en memoria; sin socket TCP ni navegador",
-  "fuentes_sha256": {
-    "mayo_2024_mayo_2025": "7b3ceb1244fe59472979e8891bc57998af4dde3d49c09dcd67c139ec3be152fd",
-    "junio_noviembre_2025": "f587ce86eaba81aefd83929fbc605003a5d75785b0fe1c12add3872d54beb04b",
-    "diciembre_2025_mayo_2026": "92360ae29b38caf41d73ce92dd9918136da242e616ca175f6c33b512b50b79df"
-  },
-  "codigo_sha256": {
-    "src/app.py": "63d52d298afc0bf481126d205c9250b3c374e90b468c30c3a2af8b1f5b6e145e",
-    "src/datos.py": "fe63b1eea220fe92bb81c248d571a5a375cd0894697b18dc94c364dbeac439ae",
-    "src/descargar_datos.py": "2121275aac42d8bf05bccb94e005f0d2b71f6716c7ec318ead3566a9cc00af05",
-    "src/entrenar.py": "a0bc6839f17ae4462cac6a70ed268dbc3545734c8d725eae7db2da4007a59d81",
-    "src/evaluar.py": "9a270c5a5df072eaf9e04d34ce27057296c3bd1763c5e5d45a46cf418583af85",
-    "src/modelos.py": "30d90ff131c024d963bf87d21b459efdce9d467349da2f00990c25a0ba4d7724",
-    "src/predecir.py": "677f69914732b1560dfe2dc3f5670aca2d00490c2a554b506cc52e1251e0e39f",
-    "src/utilidades.py": "95ea3cd61d0d098822f0e814ba861e485f54c0eefd7b8e4ffd032381b104b62c"
-  }
+  "diferencia_maxima_score": 0.0,
+  "alertas_identicas": true,
+  "plataforma": "Windows 11, Python 3.13.7, scikit-learn 1.9.1, numpy 2.5.3",
+  "procedimiento": "python src/entrenar.py --salida <nuevo>.joblib y comparación de scores con models/modelo.joblib sobre la cohorte SI ene–may 2026",
+  "metricas_reproducidas_por_evaluar": {"tp": 40, "fp": 112, "fn": 604, "tn": 9567},
+  "nota_multiplataforma": "El modelo intermedio (TP→TF) se entrenó en Linux. Reentrenarlo en Windows con el código original cambia los scores hasta 0,0039 y las alertas de 366/1775 a 364/1772 (K-Means y lbfgs dependen de BLAS). La reproducción exacta se garantiza en la misma plataforma; entre plataformas se espera una diferencia pequeña.",
+  "pruebas_unitarias": 21
 }

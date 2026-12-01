@@ -28,7 +28,7 @@ def evaluar(root, modelo, salida):
     root, modelo, salida = Path(root), Path(modelo), Path(salida)
     metadata_path = modelo.with_suffix('.json')
     if modelo.name == 'modelo.joblib': metadata_path = modelo.with_name('metadata.json')
-    metadata = json.loads(metadata_path.read_text())
+    metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
     if sha(modelo) != metadata['artefacto']['sha256']:
         raise ValueError('El modelo no coincide con su hash registrado')
     # Se reconstruye desde los CSV verificados para no confiar en etiquetas de un caché.

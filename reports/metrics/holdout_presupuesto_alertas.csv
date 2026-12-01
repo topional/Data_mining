@@ -1,0 +1,5 @@
+alertas,TP_TF,precision_TF,TP_intermedio,precision_intermedio
+152,40,0.263,38,0.25
+500,122,0.244,116,0.232
+1000,196,0.196,198,0.198
+2141,351,0.164,366,0.171

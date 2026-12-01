@@ -1,0 +1,21 @@
+[
+  {
+    "nombre": "indicadores_distritales",
+    "path": "data/raw/externos/ubigeo_distrito.csv",
+    "fecha_consulta": "2026-11-30",
+    "sha256": "6a2cde8fb82e336285da4d684241450e8a36630e42799652c8d72b596ec252e4",
+    "filas": 1893,
+    "url": "https://raw.githubusercontent.com/jmcastagnetto/ubigeo-peru-aumentado/a783fa66effb16fa8f3321b49a3d5e71cab15a5c/ubigeo_distrito.csv",
+    "repositorio": "https://github.com/jmcastagnetto/ubigeo-peru-aumentado",
+    "licencia": "MIT (compilación); datos originales de entidades públicas peruanas y PNUD",
+    "fuentes_originales": {
+      "idh_2019": "PNUD/CEPLAN, Índice de Desarrollo Humano 2019",
+      "pct_pobreza_total": "INEI (2020), Mapa de Pobreza Monetaria Provincial y Distrital 2018",
+      "pct_pobreza_extrema": "INEI (2015), Mapa de Pobreza Provincial y Distrital 2013",
+      "indice_vulnerabilidad_alimentaria": "CEPLAN, MIDIS, WFP",
+      "pob_densidad_2020": "Densidad poblacional al 2020 (CEPLAN)",
+      "altitude": "Altitud de la capital distrital (msnm)",
+      "macroregion_inei": "Agrupación macrorregional INEI"
+    }
+  }
+]

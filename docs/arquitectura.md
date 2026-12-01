@@ -2,52 +2,63 @@
 
 ```mermaid
 flowchart LR
-    A[Reportes públicos verificados] --> B[datos.py: calidad y particiones]
-    B --> C[entrenar.py: logística y perfiles]
-    C --> D[modelo.joblib y metadatos]
-    D --> E[evaluar.py: métricas temporales]
-    D --> F[app.py: API e interfaz local]
+    A[Reportes SERVIR verificados] --> B[datos.py: calidad, ediciones y particiones]
+    T[Indicadores distritales PNUD/INEI/CEPLAN] --> C
+    B --> X[experimentar.py: Optuna + MLflow sobre 2025]
+    X --> S[seleccion_tf.json]
+    S --> C[entrenar.py: contexto territorial, perfiles K-Means y logística por mes]
+    C --> D[modelo.joblib y metadata.json]
+    D --> E[evaluar.py: holdout ene–may 2026]
+    D --> F[app.py: FastAPI + interfaz HTML]
     D --> G[predecir.py: CSV]
+    F --> U[Usuario: score, alerta y versión]
 ```
 
-`datos.py` centraliza el esquema, normalización, preparación de fuentes y separación temporal.
-`modelos.py` contiene las clases de aprendizaje y la selección de versión mensual.
-`utilidades.py` calcula hashes. La aplicación carga el artefacto registrado, comprueba su hash
-y predice sin entrenar ni conectarse a servicios externos.
+| Módulo | Función |
+|---|---|
+| `datos.py` | Esquema de entradas, normalización, lectura verificada de fuentes y particiones temporales |
+| `modelos.py` | `ContextoTerritorial`, `Perfiles` (K-Means), logística y HGB, mezcla ponderada, sistema mensual |
+| `experimentar.py` | Búsqueda pre-registrada y holdout único |
+| `entrenar.py` / `evaluar.py` | Artefacto final y verificación de sus métricas |
+| `app.py` | FastAPI: valida entradas, carga el artefacto comprobando su hash y predice sin servicios externos |
 
-La API usa Tornado, disponible también en el entorno Jupyter, y una interfaz HTML con
-JavaScript local. Es una alternativa técnica a herramientas como FastAPI o Streamlit;
-su uso no acredita aprobación docente de una alternativa si la evaluación académica la exige.
-El servidor escucha en `127.0.0.1:8501` por defecto.
+## Ejecución
+
+```bash
+python src/app.py --port 8501          # http://127.0.0.1:8501 y documentación en /docs
+docker build -t riesgo-servir . && docker run -p 8501:8501 riesgo-servir   # contingencia sin Python local
+```
+
+El Dockerfile solo empaqueta la inferencia (`requirements-app.txt`): no necesita los reportes originales.
 
 ## Rutas
 
 | Método | Ruta | Función |
 |---|---|---|
-| GET | `/` | Interfaz HTML |
+| GET | `/` | Interfaz HTML autocontenida (sin recursos externos): pestañas JSON/CSV, filtro de alertas, descarga CSV/JSON, modo oscuro y navegación por teclado |
+| GET | `/docs` | Documentación interactiva de FastAPI |
 | GET | `/health` | Estado del modelo cargado |
-| GET | `/api/esquema` | Entradas y meses admitidos |
-| GET | `/api/ejemplo` | Tres ejemplos de entrada |
-| GET | `/api/modelo` | Criterio, métricas y límites |
-| POST | `/api/predecir` | JSON con una clave `registros` que contiene una lista de objetos |
-| POST | `/api/csv` | CSV UTF-8 separado por comas; mismas columnas |
+| GET | `/api/esquema` | Entradas, meses admitidos y umbral |
+| GET | `/api/ejemplo` | Cuatro ejemplos públicos (uno genera alerta) |
+| GET | `/api/modelo` | Modelo, protocolo, métricas del holdout, cobertura territorial y límites |
+| POST | `/api/predecir` | JSON `{"registros": [ ... ]}` |
+| POST | `/api/csv` | CSV UTF-8 separado por comas con las mismas columnas |
 
-Las nueve columnas son las de `data/ejemplo.csv`. Las fechas aceptan `YYYY-MM-DD` o
-`YYYYMMDD`, sin hora. Mes y año opcionales se recalculan desde INICIO. Se rechazan etiquetas,
-columnas inesperadas, valores vacíos, horas no positivas, afiliación distinta de SI y meses
-sin versión registrada. La respuesta incluye fila, curso, score conjunto, scores por desenlace,
-alerta y fecha del modelo. No se guardan los datos enviados a la API.
+Las once columnas son las de `data/ejemplo.csv`. PROVINCIA y DISTRITO son los de la entidad, y "NO INDICA"
+es un valor válido. Las fechas aceptan `YYYY-MM-DD` o `YYYYMMDD`. Se rechazan:
+
+- etiquetas y columnas inesperadas;
+- valores vacíos y horas no positivas;
+- afiliación distinta de SI;
+- meses sin versión registrada.
+
+Errores: 400 para entradas inválidas y 413 para peticiones de más de 5 MB; el máximo es 20 000 filas.
+Las respuestas incluyen `Cache-Control: no-store` y no se guardan los datos enviados.
 
 ```bash
 curl http://127.0.0.1:8501/api/esquema
 curl -H 'Content-Type: text/csv' --data-binary @data/ejemplo.csv http://127.0.0.1:8501/api/csv
 ```
 
-La aplicación limita técnicamente las peticiones a 20 000 filas y 5 MB. Estos límites no
-representan capacidad institucional de seguimiento. La evaluación es retrospectiva para SI
-y enero–mayo de 2026; los scores no se presentan como probabilidades calibradas.
-
-Los tests recorren los handlers HTTP reales mediante una conexión en memoria. El entorno
-de desarrollo no permite abrir sockets: el arranque TCP y navegador deben comprobarse en
-el equipo de ejecución. Se verificó que reorganizar el código conserva las 10 323 predicciones
-registradas, con tolerancia absoluta de 1e-12 y las mismas alertas.
+`tests/test_api.py` recorre todas las rutas con `fastapi.testclient`. Además, se verificó el servidor
+uvicorn real por TCP (salud, CSV de ejemplo con una alerta, error 400 y `/docs`).

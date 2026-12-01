@@ -10,10 +10,16 @@ import pandas as pd
 CATEGORICAS = ["DEPARTAMENTO", "NIVEL_GOBIERNO", "TRABAJA_ENTIDAD_PUBLICA",
                "TIPO_CAPACITACION", "MODALIDAD", "TIPO_CONVOCATORIA", "NOMBRE_CAPACITACION"]
 NUMERICAS = ["HORAS_ACADEMICAS", "MES_INICIO", "ANIO_INICIO"]
-ENTRADAS = CATEGORICAS + ["HORAS_ACADEMICAS", "INICIO"]
+# Ubicación de la entidad (diccionario SERVIR); solo alimenta el contexto territorial.
+TERRITORIALES = ["PROVINCIA", "DISTRITO"]
+ENTRADAS = CATEGORICAS + TERRITORIALES + ["HORAS_ACADEMICAS", "INICIO"]
 EVALUADOS = {"APROBADO", "DESAPROBADO", "RETIRADO"}
 ESTADOS = {"APROBADO": 0, "DESAPROBADO": 1, "RETIRADO": 2}
-FUENTES = json.loads((Path(__file__).resolve().parents[1]/"data/fuentes.json").read_text())
+FUENTES = json.loads((Path(__file__).resolve().parents[1]/"data/fuentes.json").read_text(encoding='utf-8'))
+EXTERNAS = json.loads((Path(__file__).resolve().parents[1]/"data/fuentes_externas.json").read_text(encoding='utf-8'))
+TERR_NUM = {"idh_2019": "TERR_IDH", "pct_pobreza_total": "TERR_POBREZA",
+            "pct_pobreza_extrema": "TERR_POBREZA_EXT", "pob_densidad_2020": "TERR_LOG_DENSIDAD",
+            "altitude": "TERR_ALTITUD", "indice_vulnerabilidad_alimentaria": "TERR_VULN_ALIM"}
 
 def normalizar(valor):
     return " ".join("".join(c for c in unicodedata.normalize("NFKD", str(valor))
@@ -49,7 +55,7 @@ def preparar_entrada(datos):
     extras = set(datos)-set(ENTRADAS)-{'MES_INICIO', 'ANIO_INICIO'}
     if extras: raise ValueError('Use solo predictoras; retire: '+', '.join(sorted(extras)))
     x = datos.copy().reset_index(drop=True)
-    for c in CATEGORICAS:
+    for c in CATEGORICAS + TERRITORIALES:
         if x[c].isna().any() or not x[c].map(lambda v: isinstance(v, str) and bool(v.strip())).all():
             raise ValueError(c+' requiere texto no vacío')
         x[c] = x[c].map(normalizar)
@@ -89,7 +95,7 @@ def leer_fuentes(root):
         if "TIPO_FORMACION" in x:
             x["TIPO_CAPACITACION"] = x["TIPO_FORMACION"]
         x = preparar(x)
-        for c in CATEGORICAS:
+        for c in CATEGORICAS + TERRITORIALES:
             x[c] = x[c].map(normalizar)
         x["HORAS_ACADEMICAS"] = pd.to_numeric(x.HORAS_ACADEMICAS, errors="coerce")
         x["MES_INICIO"], x["ANIO_INICIO"] = x.inicio.dt.month, x.inicio.dt.year
@@ -112,7 +118,7 @@ def leer_fuentes(root):
             "evaluados_con_horas_invalidas": int((evaluado & ~horas).sum()),
             "evaluados_fin_posterior_catalogo": int((evaluado & ~no_futuro_catalogo).sum()),
             "conservados": int(valido.sum())})
-        datos.append(x.loc[valido, CATEGORICAS + NUMERICAS + [
+        datos.append(x.loc[valido, CATEGORICAS + TERRITORIALES + NUMERICAS + [
             "INICIO", "FIN", "FUENTE", "FECHA_CATALOGO", "ES_ACTUAL", "ROW_ID", "EDICION", "y"]].copy())
         hashes[fuente["nombre"]] = hashlib.sha256(path.read_bytes()).hexdigest()
     actual = datos[-1]
@@ -199,3 +205,40 @@ def cohorte_evaluacion(actual):
                & actual.TRABAJA_ENTIDAD_PUBLICA.map(normalizar).eq('SI')].copy()
     x['INICIO'] = x.INICIO.dt.strftime('%Y-%m-%d')
     return x[ENTRADAS+['ROW_ID', 'EDICION', 'y', 'Z']].reset_index(drop=True)
+
+
+def leer_territorio(root):
+    """Indicadores distritales verificados por hash; no contienen desenlaces de SERVIR."""
+    fuente = EXTERNAS[0]
+    path = Path(root)/fuente["path"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != fuente["sha256"]:
+        raise ValueError("El archivo territorial no coincide con la versión registrada: "+str(path))
+    u = pd.read_csv(path, dtype={"inei": str}).dropna(subset=["inei"])
+    t = pd.DataFrame({"UBIGEO": u.inei, "DEP": u.departamento.map(normalizar),
+                      "PROV": u.provincia.map(normalizar), "DIST": u.distrito.map(normalizar)})
+    for origen, destino in TERR_NUM.items():
+        t[destino] = pd.to_numeric(u[origen], errors="coerce")
+    t["TERR_LOG_DENSIDAD"] = np.log1p(t.TERR_LOG_DENSIDAD)
+    t["TERR_MACROREGION"] = u.macroregion_inei.map(normalizar)
+    return t.reset_index(drop=True)
+
+
+def unificar(actual, historicos):
+    """Una sola versión por edición: actual primero y, en históricos, el catálogo más reciente."""
+    h = historicos[historicos.FECHA_CATALOGO == historicos.groupby("EDICION").FECHA_CATALOGO.transform("max")]
+    return pd.concat([actual, h], ignore_index=True)
+
+
+def particionar_desarrollo(actual, historicos, corte):
+    """Mismas reglas que particionar(), con evaluación SI del mes siguiente sobre todas las fuentes."""
+    corte = pd.Timestamp(corte)
+    train = entrenamiento(actual, historicos, corte, True)
+    train = train[train.INICIO < corte-pd.DateOffset(months=2)].reset_index(drop=True)
+    todo = unificar(actual, historicos)
+    val = todo[(todo.INICIO >= corte) & (todo.INICIO < corte+pd.DateOffset(months=1))
+               & todo.TRABAJA_ENTIDAD_PUBLICA.eq("SI")].reset_index(drop=True)
+    if set(train.EDICION) & set(val.EDICION):
+        raise ValueError("Edición compartida entre particiones")
+    if not train.DISPONIBLE.lt(corte).all():
+        raise ValueError("Etiquetas futuras")
+    return train, val

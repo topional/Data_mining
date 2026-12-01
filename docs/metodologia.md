@@ -1,56 +1,67 @@
 # Metodología
 
-## Análisis inicial
+## Análisis inicial (TP1)
 
-Los notebooks 01–04 realizan EDA, limpieza, partición por edición y comparación de
-DummyClassifier, regresión logística, árbol y random forest. Train tiene 29 336 filas y
-158 ediciones; test tiene 7345 filas y 40 ediciones. Ninguna edición cruza particiones.
-Se utilizan cinco folds predefinidos de entrenamiento, AP para elegir modelo y F1 OOF para
-fijar umbral. El test inicial ya fue observado: no constituye una nueva prueba externa.
+Los notebooks 01–04 cubren EDA, limpieza y partición por edición, y comparan DummyClassifier, regresión
+logística, árbol y random forest. Train tiene 29 336 filas (158 ediciones) y test 7345 (40 ediciones),
+sin ediciones compartidas. Se usan cinco folds predefinidos, AP para elegir modelo y F1 OOF para el umbral.
+Esa población difiere de la cohorte temporal SI, así que sus conteos no se comparan directamente.
 
-La población inicial y su criterio administrativo difieren de la cohorte temporal SI.
-Sus métricas se conservan como antecedentes, sin comparar directamente los conteos.
+## Preparación de datos del TF
+
+1. `descargar_datos.py` verifica por SHA-256 los tres reportes SERVIR y la tabla distrital externa.
+2. `leer_fuentes()` armoniza nombres de columnas, normaliza texto (mayúsculas, sin tildes ni espacios
+   dobles) y filtra estados sin evaluación, fechas incoherentes, horas inválidas y fines posteriores al
+   catálogo.
+3. Las ediciones del reporte actual se excluyen de los históricos, y se conserva una versión por edición.
+4. Disponibilidad de la etiqueta: fin del curso en el reporte actual y máximo entre fin y fecha de
+   catálogo en los históricos. Es una aproximación retrospectiva.
+5. `ContextoTerritorial` une (departamento, provincia, distrito) de la **entidad** con la tabla distrital.
+   Si no hay coincidencia exacta usa el distrito capital de la provincia y luego el del departamento, con
+   alias (`LIMA METROPOLITANA/LIMA PROVINCIAS → LIMA`, `CUZCO → CUSCO`). La tabla viaja dentro del
+   artefacto, no usa desenlaces y deja `NINGUNO` cuando no hay ubicación (extranjero o "NO INDICA" en
+   departamento).
+
+## Protocolo de selección (pre-registrado)
+
+`reports/metrics/protocolo_tf.json` se escribió antes de correr la búsqueda. Fija:
+
+- **Desarrollo:** orígenes 2025-08 a 2025-12. Train: inicio antes de origen − 2 meses y etiqueta
+  disponible antes del origen. Evaluación: participaciones SI que inician en el mes del origen, de
+  cualquier reporte (`particionar_desarrollo`). Sin ediciones compartidas.
+- **Objetivo Optuna:** AP media entre orígenes. Sampler TPE con semilla 42, 40 trials y poda por mediana.
+- **Espacio:** familia (logística | HGB), territorio sí/no; en logística C, class_weight, k ∈ {0, 2…8} y
+  peso de perfiles; en HGB learning_rate, max_leaf_nodes y min_samples_leaf.
+- **Referencias** evaluadas con el mismo protocolo: Dummy, logística control, configuración intermedia y
+  logística con territorio.
+- **Umbral:** máximo F1 sobre las predicciones agrupadas de desarrollo.
+- **Holdout:** orígenes 2026-01 a 2026-05 con `particionar()`, evaluados una sola vez. `experimentar.py
+  holdout` se niega a repetirlo y comprueba que el protocolo no cambió (hash).
 
 ## Modelo registrado
 
-Se evaluaron históricos, descomposición de desenlaces, calibración, recencia, texto,
-MLP, perfiles K-Means y contexto temático público. La tabla consolidada
-`reports/metrics/comparacion_modelos.csv` conserva 181 combinaciones comparables de
-método y umbral, incluidas repeticiones del control y alias de reproducción.
-Es evidencia histórica de las rondas realizadas, no 181 modelos independientes ni un comando
-para regenerar todas las búsquedas descartadas. El código activo reproduce el modelo fijado.
+Cada versión mensual promedia dos regresiones logísticas multiclase (aprobado, desaprobado, retirado)
+con C=9,98:
 
-Cada versión mensual combina dos regresiones logísticas multiclase sin balanceo, C=1 y
-máximo 2000 iteraciones. Ambas usan horas, mes, año y siete variables categóricas. La segunda
-añade distancias a cuatro perfiles K-Means (semilla 42, diez inicializaciones). La geometría
-de los perfiles excluye nombre del curso, año y desenlaces. La imputación, escala, categorías,
-centros y coeficientes se aprenden solamente con entrenamiento.
+- La primera usa horas, mes, año, siete categóricas y el contexto territorial.
+- La segunda añade distancias a 7 perfiles K-Means. Los perfiles se calculan sin nombre del curso, año
+  ni desenlaces.
 
-Los scores de las dos regresiones se promedian al 50 %. El score de riesgo suma desaprobación
-y retiro. La alerta usa corte fijo 0,10. No se ajustan pesos o umbrales durante la inferencia.
+El peso es 0,37 para la primera y 0,63 para la segunda. El score de riesgo suma desaprobación y retiro, y
+la alerta usa el corte 0,312. Imputación, escala, codificación, centros y coeficientes se ajustan solo
+con el train de cada ventana.
 
-## Evaluación mensual
+## Seguimiento
 
-Se usan cinco orígenes: enero–mayo de 2026. Para cada origen:
+MLflow (`mlflow.db`, `mlruns/`, fuera de Git) registra cada trial con sus parámetros, la AP por origen,
+el commit y los hashes de las fuentes. `experimentos_tf.csv` es la copia versionada; el notebook 06
+comprueba que coincide con MLflow. Para explorarlo: `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
-1. Train incluye cursos iniciados antes de los dos meses reservados y con resultados
-   disponibles según la proxy antes del origen. Puede incluir etiquetas conocidas durante
-   esos dos meses; no se simula que ya fueran conocidas al comenzar el período reservado.
-2. Se reservan los dos meses previos para calibración; ninguna edición se comparte con train
-   o evaluación. El modelo registrado usa corte fijo, sin recalibración con ese conjunto.
-3. Se evalúan participaciones SI iniciadas en el mes correspondiente. El entrenamiento usa
-   la población disponible amplia; la guarda SI limita la inferencia y la evaluación declarada.
-4. Se reportan TP, FP, FN, TN, precisión, recall, F1 y AP. Las versiones mensuales se almacenan
-   juntas; no se atribuyen los cinco resultados a un único modelo estático.
+## Límites metodológicos
 
-## Selección y límites
-
-Al cierre se adoptó minimizar FP conservando al menos las 366 detecciones de la referencia
-anterior. El mínimo registrado es 1775 FP. La regla se fijó tras examinar 2026: la mezcla no
-había superado la regla original de promoción con 2025. Por ello, el resultado es retrospectivo
-y no demuestra superioridad estadística o futura después de toda la búsqueda.
-
-La fecha de inscripción real y versiones públicas históricas no están disponibles. No hay
-validación prospectiva independiente ni identificadores fiables para antecedentes individuales.
-La confirmación requiere un período independiente y una política de alertas fijada antes de
-observar sus etiquetas.
+- 2026 ya había sido observado por el modelo intermedio. El protocolo evita que vuelva a influir en la
+  selección, pero no lo convierte en una muestra virgen.
+- La fecha real de inscripción no existe en los datos.
+- Los indicadores territoriales son de 2018–2020 y describen el distrito de la entidad.
+- La reproducción exacta se garantiza en la misma plataforma; entre sistemas operativos los scores
+  varían hasta ~0,004.

@@ -43,244 +43,186 @@ Predicción del resultado de capacitaciones de servidores civiles en el Perú
 
 ## Problema y alcance del proyecto
 
-Anticipar el riesgo de **desaprobar o retirarse** de una capacitación de SERVIR/ENAP y analizar
-qué características se asocian con ese resultado. Una fila representa una participación,
-no necesariamente una persona única. `y=0` corresponde a APROBADO y `y=1` a
-DESAPROBADO/RETIRADO. Las participaciones acreditadas solo por asistencia se excluyen.
+Anticipar el riesgo de **desaprobar o retirarse** de una capacitación de SERVIR/ENAP y analizar qué
+características se asocian con ese resultado. Cada fila es una participación, no necesariamente una
+persona única. `y=0` es APROBADO y `y=1` es DESAPROBADO o RETIRADO; las participaciones acreditadas solo
+por asistencia se excluyen.
 
-El TP1 inició el análisis con el reporte de **83 930 filas × 20 columnas** y una población de
-modelamiento de **36 681 participaciones de 198 ediciones con evaluación**. El proyecto incorpora
-históricos, evaluación temporal, perfiles K-Means y una aplicación con API. La evaluación
-mensual se limita a **10 323 participaciones con afiliación pública declarada SI**, iniciadas
-entre enero y mayo de 2026, con 644 riesgos. SI es una proxy administrativa, no una condición
-jurídica confirmada de servidor civil.
+El TP1 analizó el reporte dic-2025–may-2026 (36 681 participaciones de 198 ediciones con evaluación).
+El TF1 añade:
 
-El modelo registrado combina al 50 % regresión logística y regresión logística con distancias
-a cuatro perfiles K-Means, con corte 0,10 y cinco versiones mensuales. La fecha real de
-inscripción no está disponible; el inicio del curso y la disponibilidad de etiquetas son
-aproximaciones retrospectivas. La aplicación demuestra el uso del modelo fuera de Jupyter;
-no constituye validación institucional ni prospectiva de alertas.
+- dos reportes históricos de SERVIR;
+- una **fuente externa** de indicadores distritales (IDH, pobreza, densidad, vulnerabilidad alimentaria)
+  unida por la ubicación de la entidad;
+- un protocolo de selección pre-registrado con Optuna y MLflow;
+- SHAP;
+- una API FastAPI.
+
+La evaluación final es una **única** evaluación sobre 10 323 participaciones con afiliación pública
+declarada SI, iniciadas entre enero y mayo de 2026, con 644 riesgos.
 
 ## Documentación
 
 | Documento | Contenido |
 |---|---|
 | [Definición del problema](docs/definicion-problema.md) | Preguntas, unidad de análisis, objetivo y alcance |
-| [Dataset y procedencia](docs/dataset-y-procedencia.md) | Fuentes, variables, calidad, licencia y limitaciones |
-| [Metodología](docs/metodologia.md) | Preparación, modelos, particiones y criterio de selección |
-| [Resultados e interpretación](docs/resultados.md) | Comparaciones, errores, importancia de variables y conclusiones |
-| [Arquitectura y API](docs/arquitectura.md) | Flujo de datos, aplicación, entradas, salidas y rutas HTTP |
+| [Dataset y procedencia](docs/dataset-y-procedencia.md) | Fuentes SERVIR y territorial, variables, calidad, licencias |
+| [Metodología](docs/metodologia.md) | Preparación, protocolo pre-registrado, modelo y límites |
+| [Resultados e interpretación](docs/resultados.md) | Selección, holdout, SHAP, errores y conclusiones |
+| [Evolución TP1 → TF1](docs/evolucion-tp1-tf1.md) | Tabla de cambios y motivos |
+| [Decisiones de herramientas](docs/decisiones-herramientas.md) | Matriz necesidad / herramienta / alternativa / justificación |
+| [Arquitectura y API](docs/arquitectura.md) | Diagrama, rutas, Docker |
 
-## Estructura y orden de ejecución
+## Estructura
 
 ```text
 Data_mining/
 ├── data/
-│   ├── fuentes.json                  # versiones, URL y hashes de los tres reportes
-│   ├── ejemplo.csv                   # tres entradas sin etiquetas ni identificadores
-│   ├── raw/                          # CSV originales, fuera de Git
-│   └── processed/                    # limpieza y predicciones regenerables, fuera de Git
+│   ├── fuentes.json              # tres reportes SERVIR: URL, filas y SHA-256
+│   ├── fuentes_externas.json     # indicadores distritales: URL fijada a commit, SHA-256, fuentes originales
+│   ├── ejemplo.csv               # cuatro entradas públicas sin etiquetas ni identificadores
+│   ├── raw/                      # originales (fuera de Git)
+│   └── processed/                # derivados regenerables (fuera de Git)
 ├── notebooks/
-│   ├── 01_eda.ipynb                  # preguntas, gráficos y calidad
-│   ├── 02_preprocesamiento.ipynb      # limpieza y población inicial
-│   ├── 03_separacion_datos.ipynb      # train/test y cinco folds por edición
-│   ├── 04_modelamiento.ipynb          # baseline, modelos y evaluación inicial
-│   └── 05_evaluacion_temporal.ipynb   # modelo registrado y evaluación mensual
+│   ├── 01_eda.ipynb … 04_modelamiento.ipynb   # TP1: EDA, preparación, partición, modelos iniciales
+│   ├── 05_evaluacion_temporal.ipynb           # modelo intermedio TP → TF (histórico)
+│   ├── 06_experimentacion_tf.ipynb            # protocolo, Optuna/MLflow, holdout, territorio, K-Means/PCA
+│   └── 07_interpretabilidad_errores.ipynb     # SHAP global/local, errores e hipótesis
 ├── src/
-│   ├── datos.py                      # esquema, preparación y separación temporal
-│   ├── descargar_datos.py            # descarga y verificación SHA-256
-│   ├── modelos.py                    # logística, perfiles y combinación mensual
-│   ├── entrenar.py                   # reproducción de la configuración fijada
-│   ├── evaluar.py                    # métricas sobre la cohorte temporal
-│   ├── predecir.py                   # inferencia desde CSV
-│   ├── app.py                        # API e interfaz local
-│   ├── interfaz.html                 # formulario, CSV y resultados
-│   └── utilidades.py                 # integridad de artefactos
-├── models/                           # modelo registrado y metadatos incluidos
-├── reports/figures/                  # gráficos del análisis y evaluación
-├── reports/metrics/                  # métricas iniciales y evidencia temporal consolidada
-├── docs/
-├── tests/
-└── requirements.txt
+│   ├── datos.py            # esquema, fuentes verificadas, particiones temporales, tabla territorial
+│   ├── modelos.py          # ContextoTerritorial, perfiles K-Means, logística, HGB, sistema mensual
+│   ├── descargar_datos.py  # descarga y verificación SHA-256
+│   ├── experimentar.py     # búsqueda Optuna (2025) y holdout único (2026)
+│   ├── entrenar.py         # artefacto final con la configuración seleccionada
+│   ├── evaluar.py          # métricas del artefacto sobre la cohorte 2026
+│   ├── predecir.py         # inferencia desde CSV
+│   ├── app.py              # API FastAPI e interfaz
+│   └── interfaz.html
+├── models/                 # modelo.joblib y metadata.json registrados
+├── reports/figures/  reports/metrics/
+├── tests/                  # 21 pruebas
+├── Dockerfile  requirements.txt  requirements-app.txt
+└── docs/
 ```
-
-Los notebooks **01 → 02 → 03 → 04** conservan el flujo inicial. Para ejecutar solo el notebook
-04 deben existir los archivos de train, test y roles generados por 02 y 03. El notebook **05**
-explica el modelo temporal y no necesita ejecutar los anteriores ni reentrenar al abrirlo.
-Las poblaciones inicial y temporal son diferentes: sus conteos no se comparan directamente.
 
 ## Ejecutar en Windows / Linux
 
-Entorno verificado con **Python 3.14.7**, scikit-learn 1.9.1 y pandas 3.0.6. Los notebooks
-originales se desarrollaron con Python 3.13. Se necesita internet para instalar dependencias
-y descargar los reportes; la inferencia posterior funciona localmente con el artefacto incluido.
-
-Abrir una terminal en la raíz del repositorio `Data_mining`, donde se encuentra `requirements.txt`.
-
-### Linux (Bash)
+Verificado en Windows 11 con **Python 3.13.7**, scikit-learn 1.9.1 y pandas 3.0.6. Se necesita internet
+para instalar dependencias y descargar datos; la inferencia funciona sin conexión con el artefacto incluido.
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate              # Windows CMD: .venv\Scripts\activate.bat
 python -m pip install -r requirements.txt
-python src/descargar_datos.py
+python src/descargar_datos.py          # 3 reportes SERVIR + tabla distrital, verificados por SHA-256
 jupyter notebook notebooks/
 ```
 
-### Windows (Símbolo del sistema / CMD)
+### Reproducir el flujo completo
 
-```bat
-py -m venv .venv
-.venv\Scripts\activate.bat
-python -m pip install -r requirements.txt
-python src/descargar_datos.py
-jupyter notebook notebooks/
+```bash
+python src/experimentar.py busqueda    # Optuna sobre ago–dic 2025 → experimentos_tf.csv, seleccion_tf.json (~5 min)
+python src/experimentar.py holdout     # evaluación única ene–may 2026 (se niega a repetirse)
+python src/entrenar.py --salida models/reentrenado.joblib
+python src/evaluar.py --modelo models/reentrenado.joblib --salida reports/metrics/evaluacion_reentrenado.json
+mlflow ui --backend-store-uri sqlite:///mlflow.db    # explorar los trials
+python -m unittest discover -s tests -q
 ```
 
-En Jupyter, reiniciar el kernel y ejecutar las celdas en orden. Guardar el notebook al finalizar
-para conservar tablas y gráficos. Para trabajar solo con el análisis inicial, basta descargar
-el reporte actual mediante `python src/descargar_datos.py --actual`.
+El reentrenamiento reproduce exactamente los 10 323 scores del artefacto registrado en la misma
+plataforma ([reproducibilidad.json](reports/metrics/reproducibilidad.json)). En otro sistema operativo
+pueden variar hasta ~0,004 por diferencias de BLAS.
 
-### Aplicación y API
-
-Con el entorno activado:
+### Aplicación y API (FastAPI)
 
 ```bash
 python src/app.py --port 8501
 ```
 
-Abrir **http://127.0.0.1:8501**, cargar los ejemplos o subir un CSV y calcular las alertas.
-No requiere descargar los reportes originales ni reentrenar. La API admite JSON mediante
-`POST /api/predecir` y CSV mediante `POST /api/csv`; el esquema está en `GET /api/esquema`.
+Abrir **http://127.0.0.1:8501**. La página muestra el umbral, el resultado del holdout y la cobertura
+territorial. Tiene dos pestañas: **Editar JSON** (los ejemplos se cargan solos) y **Subir CSV**
+(arrastrar o elegir el archivo). Tras **Calcular alertas**, la tabla muestra el score con su desglose y
+la alerta; se puede filtrar solo alertas y descargar en CSV o JSON. La documentación interactiva está en **/docs**. Rutas: `POST /api/predecir` (JSON), `POST /api/csv`,
+`GET /api/esquema`, `GET /api/modelo`.
 
-Las nueve entradas son `DEPARTAMENTO`, `NIVEL_GOBIERNO`, `TRABAJA_ENTIDAD_PUBLICA`,
-`TIPO_CAPACITACION`, `MODALIDAD`, `TIPO_CONVOCATORIA`, `NOMBRE_CAPACITACION`,
-`HORAS_ACADEMICAS` e `INICIO`. Las fechas aceptan `YYYY-MM-DD` o `YYYYMMDD`.
-No incluir etiquetas, nombres de personas ni documentos de identidad. El sistema admite
-solo SI y enero–mayo de 2026; rechaza meses sin versión registrada.
+Las entradas son once: `DEPARTAMENTO`, `PROVINCIA`, `DISTRITO` (de la entidad; se admite NO INDICA),
+`NIVEL_GOBIERNO`, `TRABAJA_ENTIDAD_PUBLICA`, `TIPO_CAPACITACION`, `MODALIDAD`, `TIPO_CONVOCATORIA`,
+`NOMBRE_CAPACITACION`, `HORAS_ACADEMICAS` e `INICIO`. El sistema solo admite afiliación SI e inicios
+entre enero y mayo de 2026.
 
+Contingencia sin Python local: `docker build -t riesgo-servir .` y `docker run -p 8501:8501 riesgo-servir`.
 También se puede predecir desde la terminal:
 
 ```bash
 python src/predecir.py --entrada data/ejemplo.csv --salida data/processed/predicciones_ejemplo.csv
 ```
 
-Comprobaciones del proyecto:
-
-```bash
-python -m unittest discover -s tests -q
-```
-
-Las **18 pruebas** verifican particiones temporales, exclusión de etiquetas, estabilidad de
-perfiles, validación de entradas, artefacto persistido y rutas HTTP. Se ejecutaron también en
-una copia limpia sin CSV originales ni scripts de rondas retiradas. Las rutas se comprueban
-en memoria; el arranque TCP y el navegador deben verificarse en el equipo de ejecución.
-
-## Descarga y trazabilidad de datos
-
-Fuente: [Reporte de Servidores Civiles Capacitados — SERVIR](https://www.datosabiertos.gob.pe/dataset/reporte-de-servidores-civiles-capacitados).
-
-| Archivo | Filas originales | Período descrito |
-|---|---:|---|
-| `Dataset_ENAP_2025.csv` | 56 873 | Mayo 2024–mayo 2025 |
-| `BD_Junio_Noviembre_2025.csv` | 142 441 | Junio–noviembre 2025 |
-| `Dataset_ENAP_RSCC_Dic_2025_May_2026.csv` | 83 930 | Diciembre 2025–mayo 2026 |
-
-[data/fuentes.json](data/fuentes.json) registra URL, ruta, filas, fecha de catálogo y SHA-256
-de cada versión. El script verifica los archivos existentes y descarga los que faltan.
-Si el proveedor cambia los bytes, detiene el proceso; no sustituye silenciosamente la versión
-utilizada. No usa muestras parciales ni respaldo automático en Google Drive.
-
-Los originales y derivados por participación se excluyen de Git. El modelo registrado
-`models/modelo.joblib` sí está incluido, junto con su hash y decisión en
-[models/metadata.json](models/metadata.json). Los ejemplos contienen únicamente predictoras.
-
-## Evaluación reproducible
-
-### Análisis inicial
-
-Train tiene 29 336 filas / 158 ediciones y test 7345 / 40. Se conservan cinco folds mediante
-`PredefinedSplit` de `FOLD`, sin ediciones compartidas entre particiones. Se comparan
-**DummyClassifier, regresión logística, árbol de decisión y random forest**, utilizando
-`ColumnTransformer` y `Pipeline`. Imputación, escalado y categorías se ajustan solo con train.
-
-La selección inicial usa AP media y el umbral se fija por máximo F1 OOF de train. Esa F1 tiene
-sesgo de selección. El test inicial ya fue observado y no constituye una nueva prueba externa.
-AP resume precision–recall y no se confunde con integración trapezoidal ni accuracy.
-
-### Evaluación temporal del modelo registrado
-
-Se usan cinco orígenes mensuales. Train contiene cursos iniciados antes de los dos meses
-reservados y etiquetas disponibles según la proxy antes del origen. No comparte ediciones
-con calibración ni evaluación. El corte registrado es fijo 0,10, sin recalibración durante
-inferencia. El entrenamiento usa la población disponible amplia y la evaluación se limita a SI.
-
-Para reproducir la configuración fijada sin sustituir el modelo registrado:
-
-```bash
-python src/entrenar.py --salida models/reentrenado.joblib
-python src/evaluar.py --modelo models/reentrenado.joblib --salida reports/metrics/evaluacion_reentrenado.json
-```
-
-Para evaluar el artefacto incluido:
-
-```bash
-python src/evaluar.py
-```
-
-La evaluación reconstruye la cohorte desde los CSV verificados y guarda métricas y predicciones.
-El reentrenamiento reprodujo los **10 323 scores y las mismas alertas**, con tolerancia absoluta
-1e-12. Evidencia en [reproducibilidad.json](reports/metrics/reproducibilidad.json).
-Estos comandos reproducen el modelo fijado, no todas las búsquedas históricas descartadas.
-
 ## Resultados del proyecto
 
-Comparación sobre las mismas 10 323 participaciones SI y 644 riesgos:
+**Selección (solo 2025).** De 40 trials de Optuna se eligió una logística (C=9,98) promediada con otra
+que usa 7 perfiles K-Means (peso 0,63), ambas con contexto territorial. Su AP media en desarrollo es
+0,1094, frente a 0,0966 del control y 0,0703 del Dummy. El umbral es 0,312 (máximo F1 de desarrollo).
 
-| Alternativa | Riesgos detectados | Falsas alertas | Precisión | Recall | F1 |
+**Holdout ene–may 2026 (evaluación única, misma cohorte SI):**
+
+| Alternativa | AP | Riesgos detectados | Falsas alertas | Precisión | Recall |
 |---|---:|---:|---:|---:|---:|
-| Referencia temporal anterior | 366 | 2203 | 14,25 % | 56,83 % | 0,22782 |
-| Logística de control | 367 | 1884 | 16,30 % | 56,99 % | 0,25354 |
-| **Logística + perfiles registrada** | **366** | **1775** | **17,09 %** | **56,83 %** | **0,26284** |
+| Dummy | 0,063 | 0 | 0 | — | 0 % |
+| Logística control | 0,174 | 35 | 112 | 23,8 % | 5,4 % |
+| **Modelo TF** | **0,176** | **40** | **112** | **26,3 %** | **6,2 %** |
+| Modelo intermedio (corte 0,10 fijado tras ver 2026) | 0,177 | 364 | 1772 | 17,0 % | 56,5 % |
 
-La combinación reduce 428 falsas alertas (19,43 %) frente a la referencia anterior manteniendo
-el número agregado de detecciones. Frente al control actual conserva 357 TP, añade 9 y pierde
-10: reduce 109 FP y una detección neta. No detecta exactamente los mismos casos.
+Todos ordenan el riesgo mejor que el azar, pero entre ellos el ranking es equivalente. Con el mismo
+número de alertas, el modelo TF y el intermedio detectan casi lo mismo. El umbral elegido en 2025 es
+conservador en 2026. No se reajustó después de ver los resultados porque eso repetiría el sesgo de
+selección del modelo intermedio.
 
-Se eligió como mínimo FP conservando al menos 366 TP entre 181 combinaciones registradas,
-incluidas repeticiones y alias. El criterio se fijó después de examinar 2026 y no había superado
-la regla original de promoción con 2025: **no demuestra superioridad estadística o futura**.
-Si se requieren 367 detecciones, el control es el mínimo FP observado.
+Hallazgos principales:
+- SHAP: modalidad y curso dominan; la ubicación decrece con el IDH, con peso pequeño.
+- El modelo puntúa ediciones, no personas.
+- Los MOOC no reciben alertas.
+- La hipótesis "los errores vienen de cursos nuevos" quedó refutada.
+- Con la ubicación fina, los riesgos indistinguibles de un aprobado bajan de 82,9 % a 63,7 %.
 
-De 2141 alertas, 366 corresponden a riesgos observados; se omiten 278 riesgos. Se detectan
-360 de 631 desaprobaciones y 6 de 13 retiros. AP es 0,17691. Las tablas consolidadas,
-el análisis de errores y las precauciones de interpretación están en
-[Resultados](docs/resultados.md) y [reports/metrics/](reports/metrics/).
+Detalle en [Resultados](docs/resultados.md).
 
 ## Estado del proyecto
 
 - [x] Problema, fuentes, EDA, calidad y preparación documentados.
-- [x] Separación por edición, baseline y modelos iniciales ejecutados.
-- [x] Incorporación de históricos y evaluación temporal mensual.
-- [x] Logística y perfiles K-Means integrados en el modelo registrado.
-- [x] Métricas, diagnósticos de errores e interpretación global documentados.
-- [x] Modelo, transformaciones, API e interfaz local incluidos.
-- [x] README, dependencias y pruebas de reproducción actualizados.
-- [ ] Consolidar la evolución del proyecto y la matriz de decisiones de herramientas.
-- [ ] Completar la trazabilidad reproducible de las comparaciones principales y la interpretación.
-- [ ] Profundizar el análisis de casos concretos de error.
-- [ ] Verificar la aplicación en navegador en el equipo de ejecución.
+- [x] Fuente externa territorial integrada, versionada y con cobertura medida.
+- [x] Protocolo pre-registrado, Optuna, MLflow y holdout único.
+- [x] K-Means justificado (silueta, codo, PCA) e interpretabilidad SHAP global y local.
+- [x] Análisis de errores con casos concretos e hipótesis.
+- [x] API FastAPI, interfaz, Dockerfile y 21 pruebas.
+- [x] Evolución TP1→TF1, matriz de herramientas y conclusiones.
+- [ ] Validación con el próximo reporte semestral de SERVIR (jun–nov 2026).
 
 ## Limitaciones principales
 
-Disponibilidad de resultados aproximada por fin/catálogo; fecha real de inscripción desconocida;
-versiones públicas históricas no reconstruidas; participaciones sin identificador estable;
-selección repetida sobre 2026 conocido; pocos retiros y scores sin calibración prospectiva.
-El 82,92 % de los riesgos comparte entradas idénticas con algún aprobado. La precisión observada
-sigue siendo baja. Las asociaciones e importancias no son causas ni prueban que una intervención
-evitaría el desenlace. La validación en un período independiente queda como trabajo futuro.
+- No hay identificador personal ni historial individual.
+- Inscripción desconocida y disponibilidad de etiquetas aproximada.
+- La ubicación es de la entidad y los indicadores son de 2013–2020.
+- 2026 ya había sido observado por el modelo intermedio.
+- Pocos retiros (13).
+- Scores sin calibración.
+- El 63,7 % de los riesgos comparte entradas con algún aprobado.
+
+Las asociaciones y explicaciones no son causas.
+
+## Uso de herramientas de IA generativa
+
+Se usó un asistente de IA (Claude Code) como apoyo técnico para:
+- revisar el proyecto contra el enunciado y la rúbrica;
+- buscar la fuente territorial y leer el diccionario oficial de SERVIR;
+- escribir y depurar código (Optuna/MLflow, FastAPI, SHAP, unión territorial);
+- redactar borradores de documentación.
+
+El protocolo, las decisiones y las conclusiones fueron revisados por el equipo, que puede justificarlos
+con la evidencia de los notebooks y `reports/metrics/`.
 
 ## Licencia y atribución
 
-Datos: © Autoridad Nacional del Servicio Civil (SERVIR), Plataforma Nacional de Datos Abiertos,
-bajo [Open Data Commons Attribution License (ODC-By)](https://opendatacommons.org/licenses/by/1-0/).
+- Datos SERVIR: © Autoridad Nacional del Servicio Civil (SERVIR), Plataforma Nacional de Datos Abiertos,
+  bajo [ODC-By](https://opendatacommons.org/licenses/by/1-0/).
+- Indicadores distritales: compilación MIT de [ubigeo-peru-aumentado](https://github.com/jmcastagnetto/ubigeo-peru-aumentado),
+  con datos de PNUD, INEI, CEPLAN, MIDIS y WFP.

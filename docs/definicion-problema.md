@@ -1,7 +1,8 @@
 # Problema y alcance
 
 Estimar el riesgo de desaprobar o retirarse de una capacitación de SERVIR/ENAP usando
-características administrativas del curso y la afiliación declarada del participante.
+características administrativas del curso, la afiliación declarada del participante y el
+contexto socioeconómico del distrito de la entidad.
 El objetivo operativo explorado es detectar riesgos limitando las falsas alertas.
 No existe una capacidad de seguimiento ni un costo de error institucional confirmado.
 
@@ -20,6 +21,8 @@ Las preguntas del análisis son:
 3. ¿Qué modelos mejoran el ranking y el equilibrio entre detección y falsas alertas?
 4. ¿Se mantiene el resultado al separar por edición y evaluar meses posteriores?
 5. ¿Qué limitaciones impiden interpretar el resultado como predicción institucional validada?
+6. (TF1) ¿El contexto socioeconómico del distrito de la entidad (IDH, pobreza, densidad) se asocia al
+   riesgo y mejora la anticipación cuando la selección se hace sin mirar el período evaluado?
 
 El análisis inicial usa una población amplia de ediciones con evaluación. La evaluación
 mensual posterior se limita a `TRABAJA_ENTIDAD_PUBLICA=SI`, como proxy administrativa:

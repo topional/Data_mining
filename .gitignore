@@ -23,3 +23,8 @@ __pycache__/
 Thumbs.db
 .env
 *.part
+
+# Seguimiento local de experimentos (regenerable con src/experimentar.py)
+mlflow.db
+mlruns/
+mlartifacts/

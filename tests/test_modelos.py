@@ -40,7 +40,8 @@ class ModelosTests(unittest.TestCase):
 
     def test_artefacto_carga_sin_modulos_de_experimentos(self):
         servicio = ServicioFinal(); q = servicio.predecir(servicio.ejemplo())
-        self.assertEqual(q['n'], 3)
+        self.assertEqual(q['n'], len(servicio.ejemplo()))
+        self.assertGreaterEqual(q['alertas'], 1)  # el ejemplo incluye un caso alertado para la demo
         self.assertEqual(servicio.sistema.__class__.__module__, 'modelos')
         self.assertTrue({r['fecha_modelo'] for r in q['resultados']} <= set(servicio.sistema.versiones))
         for fila in q['resultados']:

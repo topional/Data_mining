@@ -7,6 +7,7 @@ def datos():
     n = 150
     x = pd.DataFrame({c: ['A' if i % 2 else 'B' for i in range(n)] for c in CATEGORICAS})
     x['TRABAJA_ENTIDAD_PUBLICA'] = 'SI'
+    x['PROVINCIA'], x['DISTRITO'] = 'LIMA', 'NO INDICA'
     x['HORAS_ACADEMICAS'] = np.arange(n) % 30 + 10
     x['MES_INICIO'] = np.repeat([1, 2, 3], 50)
     x['ANIO_INICIO'] = 2025
